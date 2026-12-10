@@ -4,7 +4,7 @@ export { Button, type ButtonTone } from './Button';
 export { WinTag, MeTag, GuestTag } from './Tag';
 export { Wordmark } from './Wordmark';
 export { useTopInset } from './insets';
-export { useReduceMotion } from './motion';
+export { useReduceMotion } from './reduceMotion';
 export { TextField } from './TextField';
 export { Pop, FadeUp, CelebrationDots } from './Motion';
 export { useAnnounce } from './announce';
