@@ -10,7 +10,7 @@
     "backgroundColor": "#19283B",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.punto.app",
+      "bundleIdentifier": "com.geroramos.punto",
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -31,6 +31,17 @@
       "expo-asset",
       "@react-native-community/datetimepicker"
     ],
-    "description": "Cada partido cuenta. La app donde tu grupo de pádel guarda su historia."
+    "description": "Cada partido cuenta. La app donde tu grupo de pádel guarda su historia.",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5e0279e3-0ea3-4ba5-b912-ef0c72ef82ad"
+      }
+    },
+    "owner": "gero200"
   }
 }
