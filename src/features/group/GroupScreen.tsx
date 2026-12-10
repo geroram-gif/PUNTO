@@ -15,7 +15,7 @@ import { PlayerStatCard } from '@/components/PlayerStatCard';
 import { ProvisionalRankingRow, RankingTable } from '@/components/RankingRow';
 import { Icon, Txt, useTopInset } from '@/components/ui';
 import { usePunto } from '@/lib/store';
-import { colors, palette, radius } from '@/theme';
+import { colors, layout, palette, radius, space } from '@/theme';
 
 import { goBack, openH2H } from '../navigation';
 import { useCtx } from '../useCtx';
@@ -23,23 +23,11 @@ import { GROUP_TABS, groupVM, type GroupTab } from './vm';
 
 const isTab = (t: unknown): t is GroupTab => GROUP_TABS.some(([k]) => k === t);
 
-function SubTitle({ title, note }: { title: string; note: string }) {
+function SubTitle({ children }: { children: string }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        paddingTop: 6,
-      }}
-    >
-      <Txt accessibilityRole="header" d w={700} s={16}>
-        {title}
-      </Txt>
-      <Txt s={13} c={colors.text.onLightSecondary}>
-        {note}
-      </Txt>
-    </View>
+    <Txt accessibilityRole="header" d w={700} s={16}>
+      {children}
+    </Txt>
   );
 }
 
@@ -58,7 +46,8 @@ function LinkButton({
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
       style={{
-        minHeight: 44,
+        minHeight: layout.minTouch,
+        minWidth: layout.minTouch,
         justifyContent: 'center',
         paddingHorizontal: 2,
         alignSelf: 'flex-start',
@@ -130,10 +119,10 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
         accessibilityLabel={GROUP_TABS.find(([k]) => k === tab)![1]}
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop: 16,
-          paddingHorizontal: 20,
-          paddingBottom: 24,
-          gap: tab === 'resumen' || tab === 'ranking' ? 12 : 10,
+          paddingTop: space[2],
+          paddingHorizontal: layout.screenGutter,
+          paddingBottom: space[5],
+          gap: space[2],
         }}
       >
         {tab === 'resumen' ? (
@@ -177,13 +166,13 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
               />
             ) : null}
             {g.last ? (
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: space[0], paddingTop: space[0] }}>
                 <View
                   style={{
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    paddingTop: 4,
+                    gap: space[1],
                   }}
                 >
                   <Txt accessibilityRole="header" d w={700} s={18}>
@@ -214,9 +203,8 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
 
         {tab === 'ranking' ? (
           <>
-            <Txt s={13} lh={1.45} c={sub}>
-              Por % de victorias en este grupo. Entran quienes tienen 5 partidos o más; si empatan,
-              desempatan los ganados y después los sets.
+            <Txt s={13} c={sub}>
+              Desde 5 partidos · Ordenado por % de victorias.
             </Txt>
             {g.ranking.length ? (
               <RankingTable rows={g.ranking} onOpen={h2hTo} />
@@ -224,12 +212,12 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
               <EmptyState
                 tone="card"
                 title="Todavía no hay ranking."
-                text="Se arma cuando alguien llega a 5 partidos en el grupo. Mientras tanto, todos figuran como provisorios."
+                text="Por ahora, todos figuran como provisorios."
               />
             )}
             {g.showProvisional ? (
-              <View style={{ gap: 8, paddingTop: 6 }}>
-                <SubTitle title="Provisorios" note="Sin puesto hasta los 5 partidos" />
+              <View style={{ gap: space[1], paddingTop: space[0] }}>
+                <SubTitle>Provisorios</SubTitle>
                 {g.provisional.map((r) => (
                   <ProvisionalRankingRow key={r.id} r={r} onPress={() => h2hTo(r.id)} />
                 ))}
@@ -266,21 +254,15 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
             />
           ) : (
             <>
-              <Txt s={13} lh={1.45} c={sub}>
-                Cómo rinde cada pareja jugando del mismo lado. Desde 3 partidos juntos se puede
-                destacar.
+              <Txt s={13} c={sub}>
+                Desde 3 partidos juntos.
               </Txt>
               {g.duos.map((d) => (
                 <DuoStatCard key={d.pairId} {...d} />
               ))}
-              {!g.duos.length ? (
-                <Txt s={14} c={sub}>
-                  Ninguna pareja llegó todavía a 3 partidos juntos.
-                </Txt>
-              ) : null}
               {g.provDuosTotal > 0 ? (
-                <View style={{ gap: 8 }}>
-                  <SubTitle title="Provisorias" note="Menos de 3 juntos" />
+                <View style={{ gap: space[1], paddingTop: space[0] }}>
+                  <SubTitle>Provisorias</SubTitle>
                   {g.provDuos.map((d) => (
                     <ProvisionalDuoRow key={d.pairId} names={d.names} meta={d.meta} />
                   ))}

@@ -28,14 +28,26 @@ const em = (value: number, size: number) => Math.round(value * size * 100) / 100
 /** Rango del número héroe (tokens.json → `type.scale.heroNumber.size`). */
 export const heroNumberSize = { min: 84, max: 120 } as const;
 
-/** Número héroe: Sora 800, tracking -0.05em, interlineado 0.85. */
+/** Sora necesita margen vertical para que UIKit dibuje los glifos completos. */
+export const displayLineHeight = { min: 1.08, number: 1.1 } as const;
+
+export const displayNumberSize = {
+  homeWinRate: 72,
+  profileWinRate: 68,
+  headToHead: 76,
+  sharedHeadToHead: 68,
+  statHighlight: 56,
+  compactMetric: 26,
+} as const;
+
+/** Número héroe: Sora 800, tracking -0.05em. */
 export function heroNumber(size: number): TextStyle {
   const s = Math.min(heroNumberSize.max, Math.max(heroNumberSize.min, size));
   return {
     fontFamily: fontFamily.display[800],
     fontSize: s,
     letterSpacing: em(-0.05, s),
-    lineHeight: em(0.85, s),
+    lineHeight: em(displayLineHeight.number, s),
     ...tabularNums,
   };
 }

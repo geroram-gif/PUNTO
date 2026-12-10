@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { palette } from '@/theme';
+import { displayLineHeight, palette, space } from '@/theme';
 
 import { BottomSheet } from './BottomSheet';
 import { Button, Txt, Wordmark } from './ui';
@@ -91,9 +91,8 @@ export function ShareCardSheet({
           style={{
             flex: 1,
             flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignContent: 'center',
-            columnGap: 14,
+            alignItems: 'center',
+            gap: space[2],
           }}
         >
           {card.big.map((b, i) => (
@@ -101,11 +100,15 @@ export function ShareCardSheet({
               key={i}
               d
               w={800}
-              s={Math.round(card.size * 1.2)}
-              lh={1}
+              s={card.size}
+              lh={displayLineHeight.number}
               tr={-0.04}
               c={card.fg}
               num
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ flexShrink: 1, minWidth: 0 }}
             >
               {b}
             </Txt>

@@ -96,7 +96,7 @@ export function homeVM(c: Ctx): HomeVM {
         gs.p +
         ' perdidos en ' +
         gs.pj +
-        ' partidos. Ver perfil.',
+        ' partidos.',
     };
     vm.streak = c.streakVM(gs);
     const topR = partnersAndRivals(c.myMatches, me).rivals.find((r) => r.n >= MIN_H2H);
@@ -125,6 +125,7 @@ export function homeVM(c: Ctx): HomeVM {
     if (lastMine) vm.last = c.card(lastMine);
     vm.activity = newestFirst(c.myMatches)
       .slice(0, 3)
+      .filter((m) => m.id !== lastMine?.id)
       .map((m) => {
         const w = winnerOf(m);
         const top = w === 'B' ? m.teamB : m.teamA;

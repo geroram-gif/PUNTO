@@ -13,7 +13,15 @@ import { SettingsSheet } from '@/components/SettingsSheet';
 import { StreakCard } from '@/components/StreakCard';
 import { Icon, Label, Txt, useTopInset } from '@/components/ui';
 import { usePunto } from '@/lib/store';
-import { colors, palette, radius } from '@/theme';
+import {
+  colors,
+  displayLineHeight,
+  displayNumberSize,
+  layout,
+  palette,
+  radius,
+  space,
+} from '@/theme';
 
 import { openGroup, openH2H } from '../navigation';
 import { useCtx } from '../useCtx';
@@ -105,8 +113,8 @@ export function ProfileScreen() {
             accessibilityLabel="Ajustes"
             onPress={() => setSettings(true)}
             style={{
-              width: 44,
-              height: 44,
+              width: layout.minTouch,
+              height: layout.minTouch,
               marginRight: -10,
               alignItems: 'center',
               justifyContent: 'center',
@@ -142,19 +150,30 @@ export function ProfileScreen() {
             }
             style={{
               flexDirection: 'row',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: space[2],
             }}
           >
-            <View style={{ gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: space[0] }}>
               <Txt s={14} c={colors.text.onDarkSecondary}>
                 % de victorias global
               </Txt>
-              <Txt d w={800} s={92} lh={0.85} tr={-0.05} c={palette.cream} num>
+              <Txt
+                d
+                w={800}
+                s={displayNumberSize.profileWinRate}
+                lh={displayLineHeight.number}
+                tr={-0.05}
+                c={palette.cream}
+                num
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
                 {vm.pct}%
               </Txt>
             </View>
-            <View style={{ flexDirection: 'row', gap: 18, paddingBottom: 2 }}>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
               <Stat value={vm.pj} label="PJ" />
               <Stat value={vm.g} label="G" color={palette.lime} />
               <Stat value={vm.p} label="P" />
@@ -166,48 +185,55 @@ export function ProfileScreen() {
       <View style={{ padding: 20, gap: 12 }}>
         {vm.hasData && vm.streak ? (
           <>
-            <StreakCard s={vm.streak} size="profile" />
             <View
-              accessible
-              accessibilityLabel={
-                'Sets: ' +
-                vm.setsW +
-                ' ganados, ' +
-                vm.setsL +
-                ' perdidos, ' +
-                vm.setsPct +
-                ' por ciento'
-              }
               style={{
                 backgroundColor: palette.white,
                 borderWidth: 1,
                 borderColor: palette.creamLine,
                 borderRadius: radius.card,
-                paddingVertical: 16,
-                paddingHorizontal: 20,
+                padding: space[3],
                 flexDirection: 'row',
-                alignItems: 'center',
-                gap: 16,
+                gap: space[2],
               }}
             >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt w={600} s={15}>
+              <StreakCard s={vm.streak} />
+              <View
+                accessible
+                accessibilityLabel={`Sets: ${vm.setsW} ganados, ${vm.setsL} perdidos, ${vm.setsPct} por ciento`}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  gap: space[0],
+                  borderLeftWidth: 1,
+                  borderLeftColor: palette.creamLine,
+                  paddingLeft: space[2],
+                }}
+              >
+                <Txt w={600} s={13} c={colors.text.onLightSecondary}>
                   Sets
+                </Txt>
+                <Txt
+                  d
+                  w={800}
+                  s={displayNumberSize.compactMetric}
+                  lh={displayLineHeight.number}
+                  num
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
+                  {vm.setsPct}%
                 </Txt>
                 <Txt s={13} c={colors.text.onLightSecondary} num>
                   {vm.setsW} ganados · {vm.setsL} perdidos
                 </Txt>
+                <Bar
+                  ratio={vm.setsRatio}
+                  height={space[0]}
+                  track={palette.creamLine}
+                  fill={palette.navy}
+                />
               </View>
-              <Bar
-                ratio={vm.setsRatio}
-                width={110}
-                height={10}
-                track={palette.creamLine}
-                fill={palette.navy}
-              />
-              <Txt d w={700} s={18} num>
-                {vm.setsPct}%
-              </Txt>
             </View>
 
             <H2>Por grupo</H2>
@@ -219,11 +245,6 @@ export function ProfileScreen() {
                 onPress={() => openGroup(actions, g.id)}
               />
             ))}
-            <Txt s={13} lh={1.45} c={palette.slate}>
-              {vm.sumNote}
-            </Txt>
-
-            <H2>Con quién y contra quién</H2>
             <View
               style={{
                 backgroundColor: palette.lilac,
@@ -232,7 +253,7 @@ export function ProfileScreen() {
                 gap: 6,
               }}
             >
-              <Label>Compañeros frecuentes</Label>
+              <Label accessibilityRole="header">Compañeros frecuentes</Label>
               {vm.partners.map((p) => (
                 <View
                   key={p.id}
@@ -263,7 +284,9 @@ export function ProfileScreen() {
                 gap: 6,
               }}
             >
-              <Label c={colors.text.onDarkSecondary}>Rivales frecuentes</Label>
+              <Label accessibilityRole="header" c={colors.text.onDarkSecondary}>
+                Rivales frecuentes
+              </Label>
               {vm.rivals.map((r) => (
                 <Pressable
                   key={r.id}
@@ -313,7 +336,7 @@ export function ProfileScreen() {
           <EmptyState
             tone="card"
             title="Tu perfil arranca con tu primer partido."
-            text="Acá se suman todos los partidos que juegues, en todos tus grupos, una sola vez cada uno."
+            text="Acá vas a ver los partidos de todos tus grupos."
           />
         )}
         <View

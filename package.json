@@ -61,7 +61,7 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/design/"
+      "/design/"
     ],
     "setupFiles": [
       "<rootDir>/jest.setup.ts"

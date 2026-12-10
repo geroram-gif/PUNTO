@@ -8,7 +8,14 @@ import { PlayerAvatar } from '@/components/PlayerAvatar';
 import { ShareCardSheet, shareCardTheme } from '@/components/ShareCard';
 import { GuestTag, Icon, Txt, useTopInset } from '@/components/ui';
 import { usePunto } from '@/lib/store';
-import { colors, palette, protoColors, radius } from '@/theme';
+import {
+  colors,
+  displayLineHeight,
+  displayNumberSize,
+  palette,
+  protoColors,
+  radius,
+} from '@/theme';
 
 import { goBack } from '../navigation';
 import { useCtx } from '../useCtx';
@@ -240,7 +247,19 @@ export function H2HScreen() {
               {vm.hasHistory ? (
                 <View style={{ gap: 16 }}>
                   <View style={{ alignItems: 'center', gap: 6 }}>
-                    <Txt d w={800} s={116} lh={0.9} tr={-0.05} c={palette.cream} num>
+                    <Txt
+                      d
+                      w={800}
+                      s={displayNumberSize.headToHead}
+                      lh={displayLineHeight.number}
+                      tr={-0.05}
+                      c={palette.cream}
+                      num
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                      style={{ maxWidth: '100%' }}
+                    >
                       {vm.score}
                     </Txt>
                     <Txt d w={800} s={30} tr={-0.02} c={palette.cream} align="center">
@@ -394,7 +413,7 @@ export function H2HScreen() {
             ...shareCardTheme.h2h,
             kicker: vm.share.kicker,
             big: [vm.share.big],
-            size: 88,
+            size: displayNumberSize.sharedHeadToHead,
             line: vm.share.line,
             text: vm.share.text,
           }}

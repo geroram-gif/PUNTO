@@ -1,6 +1,13 @@
 import { View } from 'react-native';
 
-import { colors, palette, protoColors, radius } from '@/theme';
+import {
+  colors,
+  displayLineHeight,
+  displayNumberSize,
+  palette,
+  protoColors,
+  radius,
+} from '@/theme';
 
 import { Txt } from './ui';
 
@@ -31,7 +38,18 @@ export function StatHighlight({
       }}
     >
       {big ? (
-        <Txt d w={800} s={56} lh={0.9} c={palette.lime} num>
+        <Txt
+          d
+          w={800}
+          s={displayNumberSize.statHighlight}
+          lh={displayLineHeight.number}
+          c={palette.lime}
+          num
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{ maxWidth: '40%' }}
+        >
           {big}
         </Txt>
       ) : null}

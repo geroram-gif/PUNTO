@@ -132,10 +132,7 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
     provisional: [],
     showProvisional: false,
     matches: [],
-    matchesLabel:
-      ms.length +
-      (ms.length === 1 ? ' partido' : ' partidos') +
-      ' en el grupo. Tocá uno para ver el detalle o corregirlo.',
+    matchesLabel: ms.length + (ms.length === 1 ? ' partido en el grupo' : ' partidos en el grupo'),
     duos: [],
     provDuos: [],
     provDuosTotal: 0,

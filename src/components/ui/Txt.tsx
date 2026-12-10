@@ -1,6 +1,6 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 
-import { colors, fontFamily } from '@/theme';
+import { colors, displayLineHeight, fontFamily } from '@/theme';
 
 type Weight = 400 | 500 | 600 | 700 | 800;
 
@@ -44,6 +44,7 @@ export function Txt({
   style,
   ...rest
 }: TxtProps) {
+  const lineHeight = lh ? Math.round(lh * s * 100) / 100 : undefined;
   return (
     <Text
       numberOfLines={ell ? 1 : rest.numberOfLines}
@@ -54,7 +55,10 @@ export function Txt({
           fontSize: s,
           color: c,
           letterSpacing: tr ? Math.round(tr * s * 100) / 100 : undefined,
-          lineHeight: lh ? Math.round(lh * s * 100) / 100 : undefined,
+          lineHeight:
+            d && lineHeight !== undefined
+              ? Math.max(lineHeight, Math.ceil(s * displayLineHeight.min))
+              : lineHeight,
           fontVariant: num ? ['tabular-nums'] : undefined,
           textTransform: upper ? 'uppercase' : undefined,
           textAlign: align,

@@ -1,40 +1,36 @@
 import { View } from 'react-native';
 
 import type { StreakVM } from '@/features/shared/ctx';
-import { colors, palette, radius } from '@/theme';
+import { colors, displayLineHeight, displayNumberSize, space } from '@/theme';
 
 import { Txt } from './ui';
 
-/** Racha actual. Lima si viene ganando; crema si no. */
-export function StreakCard({ s, size = 'home' }: { s: StreakVM; size?: 'home' | 'profile' }) {
-  const home = size === 'home';
+/** Racha actual y mejor racha en Perfil. */
+export function StreakCard({ s }: { s: StreakVM }) {
   return (
     <View
       accessible
-      accessibilityLabel={(s.hasBig ? s.big + ' ' : '') + s.title + ' ' + s.text}
-      style={{
-        backgroundColor: s.tone === 'win' ? colors.stat.win : colors.state.provisional,
-        borderRadius: radius.card,
-        paddingVertical: home ? 18 : 16,
-        paddingHorizontal: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: home ? 18 : 16,
-      }}
+      accessibilityLabel={`Racha: ${s.label}. ${s.bestLabel}.`}
+      style={{ flex: 1, minWidth: 0, gap: space[0] }}
     >
-      {s.hasBig ? (
-        <Txt d w={800} s={home ? 64 : 52} lh={0.9} tr={home ? -0.04 : undefined} num>
-          {s.big}
-        </Txt>
-      ) : null}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Txt d w={700} s={home ? 20 : 18} c={palette.navy}>
-          {s.title}
-        </Txt>
-        <Txt s={14} c={palette.navy}>
-          {s.text}
-        </Txt>
-      </View>
+      <Txt w={600} s={13} c={colors.text.onLightSecondary}>
+        Racha
+      </Txt>
+      <Txt
+        d
+        w={800}
+        s={displayNumberSize.compactMetric}
+        lh={displayLineHeight.number}
+        num
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
+        {s.label}
+      </Txt>
+      <Txt s={13} c={colors.text.onLightSecondary} num>
+        {s.bestLabel}
+      </Txt>
     </View>
   );
 }

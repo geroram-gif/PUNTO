@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import type { GroupVM } from '@/features/group/vm';
-import { colors, palette, radius } from '@/theme';
+import { colors, displayLineHeight, palette, radius } from '@/theme';
 
 import { Label, Txt } from './ui';
 
@@ -21,7 +21,19 @@ export function PlayerStatCard({ place }: { place: NonNullable<GroupVM['place']>
         gap: 16,
       }}
     >
-      <Txt d w={800} s={place.size} lh={0.95} tr={-0.04} c={palette.cream} num>
+      <Txt
+        d
+        w={800}
+        s={place.size}
+        lh={displayLineHeight.number}
+        tr={-0.04}
+        c={palette.cream}
+        num
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ maxWidth: '40%' }}
+      >
         {place.big}
       </Txt>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

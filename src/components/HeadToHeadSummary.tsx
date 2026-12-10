@@ -1,11 +1,11 @@
 import { Pressable, View } from 'react-native';
 
-import { palette, radius } from '@/theme';
+import { colors, layout, palette, radius, space } from '@/theme';
 
 import { Icon, Label, Txt } from './ui';
 
 /**
- * Resumen de rivalidad (lila). `home`: cara a cara destacado con rótulo; `group`: la rivalidad del grupo.
+ * Resumen de rivalidad para Inicio y Grupo.
  */
 export function HeadToHeadSummary({
   variant,
@@ -23,6 +23,8 @@ export function HeadToHeadSummary({
   onPress: () => void;
 }) {
   const home = variant === 'home';
+  const fg = home ? colors.text.onDark : colors.text.onLight;
+  const sub = home ? colors.text.onDarkSecondary : colors.text.onLightSecondary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,29 +34,46 @@ export function HeadToHeadSummary({
         .join(' ')}
       onPress={onPress}
       style={{
-        backgroundColor: palette.lilac,
+        backgroundColor: home ? palette.navy2 : palette.lilac,
         borderRadius: radius.card,
-        paddingVertical: home ? 18 : 16,
-        paddingLeft: 20,
-        paddingRight: home ? 16 : 12,
+        minHeight: layout.minTouch,
+        paddingVertical: home ? space[2] : space[3],
+        paddingLeft: home ? space[3] : space[4],
+        paddingRight: space[2],
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: space[2],
       }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: home ? 4 : 2 }}>
-        {home && kicker ? <Label c={palette.navy}>{kicker}</Label> : null}
-        <Txt d w={700} s={home ? 22 : 18}>
-          {title}
-        </Txt>
-        <Txt s={14} ell={!home}>
+        {kicker ? (
+          <Label c={sub} ell>
+            {kicker}
+          </Label>
+        ) : null}
+        {home ? null : (
+          <Txt d w={700} s={18}>
+            {title}
+          </Txt>
+        )}
+        <Txt w={home ? 600 : 400} s={14} c={fg} ell={!home}>
           {text}
         </Txt>
       </View>
-      <Txt d w={800} s={home ? 44 : 28} tr={home ? -0.03 : undefined} num>
+      <Txt
+        d
+        w={800}
+        s={home ? 24 : 28}
+        c={fg}
+        num
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ maxWidth: '35%' }}
+      >
         {score}
       </Txt>
-      <Icon name="chevron" size={20} color={palette.navy} />
+      <Icon name="chevron" size={20} color={fg} />
     </Pressable>
   );
 }

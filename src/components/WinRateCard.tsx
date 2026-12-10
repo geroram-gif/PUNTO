@@ -1,7 +1,8 @@
 import { Pressable, View } from 'react-native';
 
 import type { HomeVM } from '@/features/home/vm';
-import { colors, palette, radius } from '@/theme';
+import type { StreakVM } from '@/features/shared/ctx';
+import { colors, displayLineHeight, displayNumberSize, palette, radius, space } from '@/theme';
 
 import { Bar } from './Bar';
 import { Txt } from './ui';
@@ -9,27 +10,35 @@ import { Txt } from './ui';
 /** % de victorias global en Inicio. Toca para ir al perfil. */
 export function WinRateCard({
   win,
+  streak,
   onPress,
 }: {
   win: NonNullable<HomeVM['win']>;
+  streak: StreakVM;
   onPress: () => void;
 }) {
   const sub = colors.text.onLightSecondary;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={win.aria}
+      accessibilityLabel={`${win.aria} Racha: ${streak.label}. ${streak.bestLabel}. Ver perfil.`}
       onPress={onPress}
       style={{
         backgroundColor: palette.cream,
         borderRadius: radius.hero,
-        paddingTop: 22,
-        paddingHorizontal: 22,
-        paddingBottom: 20,
-        gap: 16,
+        padding: space[4],
+        gap: space[1],
       }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: space[0],
+        }}
+      >
         <Txt w={600} s={14}>
           Tu % de victorias
         </Txt>
@@ -37,8 +46,8 @@ export function WinRateCard({
           style={{
             backgroundColor: palette.navy,
             borderRadius: radius.chip,
-            paddingVertical: 5,
-            paddingHorizontal: 10,
+            paddingVertical: space[0],
+            paddingHorizontal: space[1],
           }}
         >
           <Txt w={600} s={12} c={palette.cream}>
@@ -46,13 +55,22 @@ export function WinRateCard({
           </Txt>
         </View>
       </View>
-      <View
-        style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}
-      >
-        <Txt d w={800} s={104} lh={0.85} tr={-0.05} num>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Txt
+          d
+          w={800}
+          s={displayNumberSize.homeWinRate}
+          lh={displayLineHeight.number}
+          tr={-0.05}
+          num
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{ flex: 1, minWidth: 0 }}
+        >
           {win.pct}%
         </Txt>
-        <View style={{ alignItems: 'flex-end', gap: 2, paddingBottom: 4 }}>
+        <View style={{ alignItems: 'flex-end' }}>
           <Txt d w={700} s={22} num>
             {win.pj}
           </Txt>
@@ -61,9 +79,16 @@ export function WinRateCard({
           </Txt>
         </View>
       </View>
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: space[0] }}>
         <Bar ratio={win.barRatio} height={10} track={palette.creamLine} fill={palette.navy} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: space[0],
+          }}
+        >
           <Txt s={13} c={sub} num>
             <Txt w={700} s={13} num>
               {win.g}
@@ -77,6 +102,25 @@ export function WinRateCard({
             perdidos
           </Txt>
         </View>
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          gap: space[0],
+          borderTopWidth: 1,
+          borderTopColor: palette.creamLine,
+          paddingTop: space[1],
+        }}
+      >
+        <Txt w={600} s={13} num>
+          Racha: {streak.label}
+        </Txt>
+        <Txt s={13} c={sub} num>
+          {streak.bestLabel}
+        </Txt>
       </View>
     </Pressable>
   );

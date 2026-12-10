@@ -59,12 +59,8 @@ export interface MatchCardVM {
 }
 
 export interface StreakVM {
-  /** 'win' = fondo lima; 'neutral' = crema. */
-  tone: 'win' | 'neutral';
-  hasBig: boolean;
-  big: string;
-  title: string;
-  text: string;
+  label: string;
+  bestLabel: string;
 }
 
 export type Ctx = ReturnType<typeof makeCtx>;
@@ -150,26 +146,11 @@ export function makeCtx(input: CtxInput, opts: CtxOptions) {
       .join(' ');
 
   const streakVM = (ps: PlayerStats): StreakVM => {
-    if (ps.streak.type === 'W')
-      return {
-        tone: 'win',
-        hasBig: ps.streak.n >= 2,
-        big: String(ps.streak.n),
-        title: ps.streak.n >= 2 ? 'al hilo.' : 'Ganaste el último.',
-        text:
-          ps.streak.n >= 2
-            ? 'Ganaste tus últimos ' + ps.streak.n + ' partidos · mejor racha: ' + ps.best
-            : 'Tu mejor racha fue de ' + ps.best + '.',
-      };
+    const { n, type } = ps.streak;
+    const outcome = type === 'W' ? 'ganado' : 'perdido';
     return {
-      tone: 'neutral',
-      hasBig: false,
-      big: '',
-      title: 'Se viene revancha.',
-      text:
-        ps.streak.n === 1
-          ? 'Perdiste el último partido. Tu mejor racha fue de ' + ps.best + '.'
-          : 'Perdiste los últimos ' + ps.streak.n + '. Tu mejor racha fue de ' + ps.best + '.',
+      label: n + ' ' + outcome + (n === 1 ? '' : 's'),
+      bestLabel: 'Mejor racha: ' + ps.best,
     };
   };
 
