@@ -3,7 +3,7 @@ import { Animated, Easing, View, type ViewStyle } from 'react-native';
 
 import { motion, palette } from '@/theme';
 
-import { useReduceMotionState } from './motion';
+import { useReduceMotionState } from './reduceMotion';
 
 /** Entra con un «pop» (0.6 → 1.06 → 1, 550 ms). Con «reducir movimiento» aparece quieto. */
 export function Pop({

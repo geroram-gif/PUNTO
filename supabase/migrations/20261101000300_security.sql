@@ -52,7 +52,8 @@ alter default privileges in schema public revoke execute on functions from publi
 alter default privileges revoke execute on functions from public;
 do $$
 begin
-  if exists (select 1 from pg_roles where rolname = 'supabase_admin') then
+  if exists (select 1 from pg_roles where rolname = 'supabase_admin')
+     and pg_has_role(current_user, 'supabase_admin', 'member') then
     execute 'alter default privileges for role supabase_admin revoke execute on functions from public';
     execute 'alter default privileges for role supabase_admin in schema public revoke execute on functions from anon, authenticated';
   end if;
