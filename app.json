@@ -42,6 +42,13 @@
         "projectId": "5e0279e3-0ea3-4ba5-b912-ef0c72ef82ad"
       }
     },
-    "owner": "gero200"
+    "owner": "gero200",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5e0279e3-0ea3-4ba5-b912-ef0c72ef82ad"
+    },
+    "android": {}
   }
 }
