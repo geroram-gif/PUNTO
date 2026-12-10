@@ -1,6 +1,8 @@
 export { palette, colors, protoColors, avatarTextColor, type PaletteColor } from './colors';
 export {
   fontFamily,
+  displayLineHeight,
+  displayNumberSize,
   typography,
   heroNumber,
   heroNumberSize,

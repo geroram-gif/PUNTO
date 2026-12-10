@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
+import { buildInviteMessage, buildInviteUrl, formatInviteCode } from '@/lib/invite';
 import { usePunto } from '@/lib/store';
 import type { PendingRequest } from '@/lib/supabase/snapshot';
 import { toRemoteError } from '@/lib/supabase/errors';
@@ -12,7 +13,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { Button, Txt, useAnnounce } from './ui';
 
 /** 3FA912BC77D04E1A → 3FA9-12BC-77D0-4E1A */
-export const formatCode = (c: string) => c.replace(/(.{4})(?=.)/g, '$1-');
+export const formatCode = formatInviteCode;
 
 /**
  * Invitación de un grupo con cuenta: código para compartir y, para los admins, los pedidos
@@ -52,7 +53,8 @@ export function RemoteInviteSheet({
     };
   }, [visible, groupId, actions, attempt]);
 
-  const message = `Sumate a ${groupName} en PUNTO. Abrí la app, tocá «Tengo una invitación» y pegá este código: ${formatCode(code)}`;
+  const link = code ? buildInviteUrl(code) : '';
+  const message = code ? buildInviteMessage(groupName, code) : '';
   const run = async (f: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
     try {
@@ -68,7 +70,7 @@ export function RemoteInviteSheet({
   return (
     <BottomSheet visible={visible} title="Sumá a los tuyos." onClose={onClose}>
       <Txt s={15} lh={1.45} c={colors.text.onLightSecondary}>
-        Con este código pueden pedir unirse a{' '}
+        Pasales este link o código para pedir unirse a{' '}
         <Txt w={700} s={15} lh={1.45}>
           {groupName}
         </Txt>
@@ -82,28 +84,35 @@ export function RemoteInviteSheet({
           borderRadius: 14,
           paddingVertical: 12,
           paddingHorizontal: 14,
-          gap: 2,
+          gap: 6,
         }}
       >
-        <Txt s={12} c={palette.slate}>
-          Código de invitación
-        </Txt>
-        <Txt
-          accessibilityLabel={
-            code
-              ? `Código ${code.split('').join(' ')}`
-              : msg
-                ? 'No se pudo cargar el código'
-                : 'Cargando el código'
-          }
-          w={700}
-          s={18}
-          tr={0.04}
-          selectable
-          num
-        >
-          {code ? formatCode(code) : '…'}
-        </Txt>
+        <View style={{ gap: 2 }}>
+          <Txt s={12} c={palette.slate}>
+            Código de invitación
+          </Txt>
+          <Txt
+            accessibilityLabel={
+              code
+                ? `Código ${code.split('').join(' ')}`
+                : msg
+                  ? 'No se pudo cargar el código'
+                  : 'Cargando el código'
+            }
+            w={700}
+            s={18}
+            tr={0.04}
+            selectable
+            num
+          >
+            {code ? formatCode(code) : '…'}
+          </Txt>
+        </View>
+        {link ? (
+          <Txt s={12} c={colors.text.onLightSecondary} selectable ell>
+            {link}
+          </Txt>
+        ) : null}
       </View>
       {!code && msg ? (
         <Button
@@ -116,27 +125,27 @@ export function RemoteInviteSheet({
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
-          label="Copiar código"
+          label="Compartir…"
           tone="dark"
+          height={52}
+          size={15}
+          disabled={!code}
+          style={{ flex: 1 }}
+          onPress={() => void run(() => Share.share({ message }))}
+        />
+        <Button
+          label="Copiar link"
+          tone="outline"
           height={52}
           size={15}
           disabled={!code}
           style={{ flex: 1 }}
           onPress={() =>
             void run(
-              () => Clipboard.setStringAsync(formatCode(code)),
-              'Código copiado. Pegalo en el chat del grupo.',
+              () => Clipboard.setStringAsync(link),
+              'Link copiado. Pegalo en el chat del grupo.',
             )
           }
-        />
-        <Button
-          label="Compartir…"
-          tone="outline"
-          height={52}
-          size={15}
-          disabled={!code}
-          style={{ flex: 1 }}
-          onPress={() => void run(() => Share.share({ message }))}
         />
       </View>
 

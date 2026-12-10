@@ -8,7 +8,7 @@ import { ShareCardSheet, shareCardTheme } from '@/components/ShareCard';
 import { StatHighlight } from '@/components/StatHighlight';
 import { Button, CelebrationDots, FadeUp, Icon, Pop, Txt, useTopInset } from '@/components/ui';
 import { usePunto } from '@/lib/store';
-import { palette } from '@/theme';
+import { displayLineHeight, palette, space } from '@/theme';
 
 import { useCtx } from '../useCtx';
 import { resultVM } from './vm';
@@ -122,7 +122,7 @@ export function ResultScreen() {
           <Txt w={600} s={15}>
             Ganaron
           </Txt>
-          <Txt accessibilityRole="header" d w={800} s={38} lh={1.05} tr={-0.03}>
+          <Txt accessibilityRole="header" d w={800} s={38} lh={displayLineHeight.number} tr={-0.03}>
             {vm.winnerNames}
           </Txt>
         </FadeUp>
@@ -133,14 +133,24 @@ export function ResultScreen() {
             accessibilityLabel={vm.scoreAria}
             style={{
               flexDirection: 'row',
-              flexWrap: 'wrap',
-              columnGap: 18,
-              rowGap: 6,
+              gap: space[2],
               alignItems: 'baseline',
             }}
           >
             {vm.sets.map((s, i) => (
-              <Txt key={i} d w={800} s={vm.scoreSize} lh={0.95} tr={-0.04} num>
+              <Txt
+                key={i}
+                d
+                w={800}
+                s={vm.scoreSize}
+                lh={displayLineHeight.number}
+                tr={-0.04}
+                num
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{ flexShrink: 1, minWidth: 0 }}
+              >
                 {s}
               </Txt>
             ))}

@@ -37,7 +37,6 @@ export interface ProfileVM {
     badge: string;
     aria: string;
   }[];
-  sumNote: string;
   partners: { id: string; av: AvatarVM; name: string; group: string; meta: string }[];
   rivals: {
     id: string;
@@ -69,9 +68,7 @@ export function profileVM(c: Ctx): ProfileVM {
     fullName: meP.fullName,
     initials: meP.initials,
     scope: 'Perfil global · ' + n + (n === 1 ? ' grupo' : ' grupos'),
-    since: gs.first
-      ? meP.name + ' · juega en PUNTO desde ' + fmtMonthYear(gs.first)
-      : meP.name + ' · todavía sin partidos',
+    since: gs.first ? 'En PUNTO desde ' + fmtMonthYear(gs.first) : 'Todavía sin partidos',
     hasData: gs.pj > 0,
     pct: gs.pct,
     pj: gs.pj,
@@ -83,19 +80,16 @@ export function profileVM(c: Ctx): ProfileVM {
     setsPct: gs.setsPct,
     setsRatio: gs.setsW + gs.setsL ? gs.setsW / (gs.setsW + gs.setsL) : 0,
     groups: [],
-    sumNote: '',
     partners: [],
     rivals: [],
     recent: [],
   };
   if (!gs.pj) return vm;
   vm.streak = c.streakVM(gs);
-  const parts: number[] = [];
   vm.groups = c.myGroups.map((x) => {
     const ms2 = c.gm(x.id);
     const ps2 = playerStats(ms2, me);
     const rk2 = rankOf(ms2, x, c.players, me);
-    if (ps2.pj) parts.push(ps2.pj);
     return {
       id: x.id,
       ini: x.initials,
@@ -113,9 +107,6 @@ export function profileVM(c: Ctx): ProfileVM {
         (rk2 ? ', puesto ' + rk2.pos : ''),
     };
   });
-  vm.sumNote =
-    (parts.length > 1 ? parts.join(' + ') + ' = ' + gs.pj + '. ' : '') +
-    'Cada partido suma una sola vez a tu perfil global; el ranking es siempre de cada grupo.';
   const pr = partnersAndRivals(c.myMatches, me);
   const gl = (ids: GroupId[]) =>
     ids

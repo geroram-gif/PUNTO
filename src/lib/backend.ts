@@ -8,16 +8,26 @@ import {
 } from '@/lib/supabase/client';
 
 /**
- * Con Supabase configurado la app corre con cuentas y datos persistentes. Sin configurar,
- * corre en modo demo (datos del prototipo en memoria, sin ingreso), como en la Fase 2.
+ * Con Supabase configurado la app corre con cuentas y datos persistentes.
+ * Sin configurar: en desarrollo (`__DEV__`) corre en modo demo; en producción jamás muestra
+ * jugadores ficticios y marca `missingConfig` para mostrar un error claro.
  */
 export interface Backend {
   remote?: RemoteApi;
   auth?: AuthApi;
+  /** True solo en builds de producción sin variables de Supabase configuradas. */
+  missingConfig?: boolean;
 }
 
-export function createBackend(env: SupabaseEnv = envSupabase()): Backend {
-  if (!isSupabaseConfigured(env)) return {};
+const defaultIsDev = () => (typeof __DEV__ === 'boolean' ? __DEV__ : true);
+
+export function createBackend(
+  env: SupabaseEnv = envSupabase(),
+  isDev: boolean = defaultIsDev(),
+): Backend {
+  if (!isSupabaseConfigured(env)) {
+    return isDev ? {} : { missingConfig: true };
+  }
   const client = createSupabase(env);
   return { remote: createRemoteApi(client), auth: createAuthApi(client) };
 }

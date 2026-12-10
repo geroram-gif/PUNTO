@@ -1,4 +1,4 @@
-/** src/theme tiene que reflejar design/tokens.json sin desvíos. */
+/** Tokens del prototipo y ajuste de interlineado de Sora para UIKit. */
 import tokens from '../../../design/tokens.json';
 import { MIN_DUO, MIN_H2H, MIN_RANK } from '@/lib/stats';
 
@@ -87,7 +87,7 @@ describe('tokens de diseño', () => {
       fontFamily: 'Sora_800ExtraBold',
       fontSize: 104,
       letterSpacing: -5.2,
-      lineHeight: 88.4,
+      lineHeight: 114.4,
       fontVariant: ['tabular-nums'],
     });
     expect(heroNumber(200).fontSize).toBe(120);

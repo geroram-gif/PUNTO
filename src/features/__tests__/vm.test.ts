@@ -28,10 +28,8 @@ describe('Inicio', () => {
     expect(vm.dateLabel).toBe('Sábado 31 de octubre');
     expect(vm.win).toMatchObject({ pct: 64, pj: 22, g: 14, p: 8, scopeLabel: 'Global · 2 grupos' });
     expect(vm.streak).toMatchObject({
-      tone: 'win',
-      big: '3',
-      title: 'al hilo.',
-      text: 'Ganaste tus últimos 3 partidos · mejor racha: 5',
+      label: '3 ganados',
+      bestLabel: 'Mejor racha: 5',
     });
     expect(vm.rival).toMatchObject({
       group: 'Los del Jueves',
@@ -40,10 +38,11 @@ describe('Inicio', () => {
       score: '8-2',
     });
     expect(vm.activity.map((a) => a.meta)).toEqual([
-      'Los del Jueves · hace 2 días',
       'Los Pibes · hace 6 días',
       'Los del Jueves · hace 9 días',
     ]);
+    expect(vm.last?.id).toBe('m36');
+    expect(vm.activity.map((a) => a.matchId)).not.toContain(vm.last?.id);
     expect(vm.groups.map((g) => [g.badge, g.badgeSub])).toEqual([
       ['#2', 'de 7'],
       ['#3', 'de 8'],
@@ -146,7 +145,7 @@ describe('Perfil', () => {
     const vm = profileVM(ctx());
     expect([vm.scope, vm.since, vm.setsPct]).toEqual([
       'Perfil global · 2 grupos',
-      'Tomi · juega en PUNTO desde julio 2026',
+      'En PUNTO desde julio 2026',
       62,
     ]);
     expect(vm.recent[3]).toMatchObject({
@@ -159,7 +158,7 @@ describe('Perfil', () => {
     const vm = profileVM(ctx('usuario-nuevo'));
     expect([vm.hasData, vm.since, vm.scope]).toEqual([
       false,
-      'Tomi · todavía sin partidos',
+      'Todavía sin partidos',
       'Perfil global · 0 grupos',
     ]);
   });

@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { rankingRowColors, type ProvisionalRowVM, type RankingRowVM } from '@/features/group/vm';
-import { colors, palette, radius } from '@/theme';
+import { colors, displayLineHeight, palette, radius } from '@/theme';
 
 import { Bar } from './Bar';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -55,7 +55,7 @@ export function RankingRow({ r, onPress }: { r: RankingRowVM; onPress: () => voi
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 5 }}>
-        <Txt d w={800} s={20} lh={1} c={k.fg} num>
+        <Txt d w={800} s={20} lh={displayLineHeight.number} c={k.fg} num>
           {r.pct}%
         </Txt>
         <Bar ratio={r.pct / 100} width={48} height={4} track={k.track} fill={k.fill} />

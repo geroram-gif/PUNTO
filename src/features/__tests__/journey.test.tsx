@@ -27,6 +27,8 @@ describe('recorrido completo', () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     expect(screen.getByText('Hola, Tomi.')).toBeVisible();
     expect(screen.getByText('64%')).toBeVisible();
+    expect(screen.getByText('Racha: 3 ganados')).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Últimos partidos' })).toBeVisible();
     expect(screen.getByText('Le ganaste 8 de 10 cruces a Nico.')).toBeVisible();
 
     // Inicio → Grupo
@@ -69,13 +71,14 @@ describe('recorrido completo', () => {
     expect(screen.getByText('67% · 10 ganados de 15')).toBeVisible();
     expect(screen.getByText('Ranking, duplas y cara a cara actualizados.')).toBeVisible();
     await press('Ranking', 'tab');
+    expect(screen.getByText('Desde 5 partidos · Ordenado por % de victorias.')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Vos, Tomi, puesto 2, 67 por ciento, 10 ganados de 15' }),
     ).toBeVisible();
+    await press('Duplas', 'tab');
+    expect(screen.getByText('Desde 3 partidos juntos.')).toBeVisible();
     await press('Partidos', 'tab');
-    expect(
-      screen.getByText('25 partidos en el grupo. Tocá uno para ver el detalle o corregirlo.'),
-    ).toBeVisible();
+    expect(screen.getByText('25 partidos en el grupo')).toBeVisible();
 
     // Grupo → Cara a cara
     await press('Resumen', 'tab');
@@ -90,11 +93,27 @@ describe('recorrido completo', () => {
     expect(screen).toHavePathname('/profile');
     expect(screen.getByText('65%')).toBeVisible();
     expect(screen.getByText('15 PJ · 10 G · 67%')).toBeVisible();
+    expect(screen.getByLabelText('Racha: 4 ganados. Mejor racha: 5.')).toBeVisible();
     expect(
-      screen.getByText(
-        '15 + 8 = 23. Cada partido suma una sola vez a tu perfil global; el ranking es siempre de cada grupo.',
-      ),
+      screen.getByLabelText(/^Sets: \d+ ganados, \d+ perdidos, \d+ por ciento$/),
     ).toBeVisible();
+    expect(screen.getByText(/^Tu historial global es privado/)).toBeVisible();
+  });
+
+  it('Inicio abre el detalle de la actividad reciente y el cara a cara', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    expect(
+      screen.queryByRole('button', { name: /^Tomi y Fran le ganaron a Nico y Lean/ }),
+    ).toBeNull();
+    await press(/^Tomi y Bruno le ganaron a Gonza y Facu en Los Pibes/);
+    expect(screen.getByText('Detalle del partido')).toBeVisible();
+    await fireEvent.press(
+      within(screen.getByLabelText('Detalle del partido')).getByRole('button', { name: 'Cerrar' }),
+    );
+    await press(/^Cara a cara · Los del Jueves/);
+    expect(screen).toHavePathname('/groups/h2h');
+    await press('Volver');
+    expect(screen).toHavePathname('/');
   });
 
   it('corregir y borrar desde el detalle recalcula todo', async () => {
@@ -132,7 +151,7 @@ describe('recorrido completo', () => {
     expect(
       screen.getByText('Partido corregido. Ranking, rachas y duplas recalculados.'),
     ).toBeVisible();
-    expect(screen.getByText('Se viene revancha.')).toBeVisible();
+    expect(screen.getByText('Racha: 1 perdido')).toBeVisible();
   });
 
   it('resultado inválido no deja revisar y el error de red conserva lo cargado', async () => {
