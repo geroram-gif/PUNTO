@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 
 import { GroupBadge } from '@/components/GroupCard';
 import { Button, Icon, TextField, Txt, useAnnounce, useTopInset } from '@/components/ui';
+import { extractInviteCode } from '@/lib/invite';
 import { usePunto } from '@/lib/store';
 import type { JoinPreview } from '@/lib/supabase/api';
 import { toRemoteError } from '@/lib/supabase/errors';
@@ -26,11 +27,12 @@ export function JoinScreen() {
   useAnnounce(error);
 
   const look = async (value = code) => {
-    if (!value.trim()) return setError('Pegá el código que te pasaron.');
+    const parsed = extractInviteCode(value);
+    if (!parsed) return setError('Pegá el código o link que te pasaron.');
     setBusy(true);
     setError('');
     try {
-      setStep({ kind: 'preview', preview: await actions.previewInvite(value), code: value });
+      setStep({ kind: 'preview', preview: await actions.previewInvite(parsed), code: parsed });
     } catch (e) {
       setError(toRemoteError(e).message);
     } finally {
@@ -113,10 +115,12 @@ export function JoinScreen() {
         {step.kind === 'code' ? (
           <>
             <Txt s={15} lh={1.45} c={colors.text.onLightSecondary}>
-              Pegá el código que te pasó alguien del grupo. Un admin tiene que aprobar tu ingreso.
+              Pegá el link o el código que te pasaron del grupo. Un admin tiene que aprobar tu
+              ingreso.
             </Txt>
             <TextField
               label="Código del grupo"
+              hint="Podés pegar el código, el link o el mensaje completo."
               value={code}
               onChangeText={(v) => {
                 setCode(v);
@@ -131,11 +135,12 @@ export function JoinScreen() {
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Pegar el código"
+              accessibilityLabel="Pegar desde el portapapeles"
               onPress={() =>
                 void Clipboard.getStringAsync().then((t) => {
-                  if (t.trim()) {
-                    setCode(t.trim());
+                  const extracted = extractInviteCode(t);
+                  if (extracted) {
+                    setCode(extracted);
                     setError('');
                   }
                 })
@@ -143,7 +148,7 @@ export function JoinScreen() {
               style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
             >
               <Txt w={600} s={14} style={{ textDecorationLine: 'underline' }}>
-                Pegar el código
+                Pegar invitación
               </Txt>
             </Pressable>
             <Button
