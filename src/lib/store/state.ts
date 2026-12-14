@@ -98,6 +98,7 @@ export type Action =
   | { type: 'loadFailed'; message: string }
   | { type: 'setResult'; id: MatchId | null }
   | { type: 'selectGroup'; groupId: GroupId }
+  | { type: 'leaveGroup'; groupId: GroupId }
   | { type: 'addMatch'; id: MatchId; draft: Draft }
   | { type: 'editMatch'; id: MatchId; draft: Draft }
   | { type: 'deleteMatch'; id: MatchId }
@@ -138,6 +139,11 @@ export function reducer(s: PuntoState, a: Action): PuntoState {
       return { ...s, resultId: a.id };
     case 'selectGroup':
       return { ...s, groupId: a.groupId };
+    case 'leaveGroup': {
+      const groups = s.groups.filter((g) => g.id !== a.groupId);
+      const groupId = s.groupId === a.groupId ? (groups[0]?.id ?? null) : s.groupId;
+      return { ...s, groups, groupId };
+    }
     case 'addMatch': {
       const data = matchFromDraft(a.draft);
       if (!data) return s;

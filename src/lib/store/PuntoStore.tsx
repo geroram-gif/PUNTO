@@ -36,6 +36,7 @@ export interface PuntoActions {
   // Grupos
   selectGroup(groupId: GroupId): void;
   createGroup(name: string, color: string): Promise<GroupId>;
+  leaveGroup(groupId: GroupId): Promise<void>;
   getInvite(groupId: GroupId): Promise<string>;
   rotateInvite(groupId: GroupId): Promise<string>;
   previewInvite(code: string): Promise<JoinPreview>;
@@ -226,6 +227,14 @@ export function PuntoProvider({
         await reload();
         dispatch({ type: 'selectGroup', groupId: id });
         return id;
+      },
+      leaveGroup: async (groupId) => {
+        if (remote) {
+          await remote.leaveGroup(groupId);
+          await load();
+          return;
+        }
+        dispatch({ type: 'leaveGroup', groupId });
       },
       getInvite: (groupId) => needRemote().remote.getInvite(groupId),
       rotateInvite: (groupId) => needRemote().remote.rotateInvite(groupId),

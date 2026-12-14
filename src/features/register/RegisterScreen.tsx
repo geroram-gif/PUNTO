@@ -91,7 +91,7 @@ function Chip({
 
 /** 03 · Registrar partido (o corregir uno, con `?edit=<id>`). */
 export function RegisterScreen() {
-  const { state, actions, today } = usePunto();
+  const { state, actions, today, isRemote } = usePunto();
   const c = useCtx();
   const params = useLocalSearchParams<{ group?: string; edit?: string }>();
   const editingId = params.edit ?? null;
@@ -129,6 +129,16 @@ export function RegisterScreen() {
           title="Primero, un grupo."
           text="Cada partido pertenece a un grupo. Cuando tengas uno, lo cargás desde acá en un toque."
         >
+          {isRemote ? (
+            <>
+              <Button label="Crear un grupo" onPress={() => router.replace('/group/new' as Href)} />
+              <Button
+                label="Tengo una invitación"
+                tone="outlineLight"
+                onPress={() => router.replace('/join' as Href)}
+              />
+            </>
+          ) : null}
           <Button
             label="Volver"
             tone="outlineLight"

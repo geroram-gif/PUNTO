@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { CourtArt } from '@/components/CourtArt';
 import { EmptyState } from '@/components/EmptyState';
@@ -25,7 +25,18 @@ export function HomeScreen() {
   const c = useCtx();
   const vm = useMemo(() => homeVM(c), [c]);
   const top = useTopInset();
+  const [refreshing, setRefreshing] = useState(false);
   if (state.loading) return <LoadingState />;
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await actions.refresh();
+    } catch {
+      // el store ya refleja el error si corresponde
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const goProfile = () => router.navigate('/profile');
   const { last, rival } = vm;
   const hasGroups = vm.groups.length > 0;
@@ -33,6 +44,15 @@ export function HomeScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: palette.navy }}
+      refreshControl={
+        isRemote ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={palette.cream}
+          />
+        ) : undefined
+      }
       contentContainerStyle={{
         paddingTop: top,
         paddingHorizontal: layout.screenGutter,

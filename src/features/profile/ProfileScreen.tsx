@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { Bar } from '@/components/Bar';
@@ -58,16 +58,36 @@ function Stat({
 
 /** 05 · Perfil global (todos los grupos, cada partido una sola vez). */
 export function ProfileScreen() {
-  const { state, actions } = usePunto();
+  const { state, actions, isRemote } = usePunto();
   const c = useCtx();
   const vm = useMemo(() => profileVM(c), [c]);
   const [settings, setSettings] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const top = useTopInset();
   if (state.loading) return <LoadingState />;
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await actions.refresh();
+    } catch {
+      // el store ya refleja el error si corresponde
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: palette.cream }}
+      refreshControl={
+        isRemote ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={palette.cream}
+          />
+        ) : undefined
+      }
       contentContainerStyle={{ paddingBottom: 24 }}
     >
       <View

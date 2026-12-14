@@ -714,6 +714,7 @@ describe('hallazgos de la auditoría de seguridad', () => {
       'get_group_invite',
       'is_group_admin',
       'is_group_member',
+      'leave_group',
       'match_group_id',
       'my_player_id',
       'pending_join_requests',
@@ -781,6 +782,48 @@ describe('hallazgos de la auditoría de seguridad', () => {
       () => db.rpc('record_match', matchArgs(jueves, [J[0], J[1]], [J[2], J[3]], { p_sets: big })),
       '22023',
       /máximo 3 sets/,
+    );
+  });
+});
+
+describe('salir de un grupo (leave_group)', () => {
+  it('un miembro puede salir: deja de ver el grupo, pero sus partidos quedan para el resto', async () => {
+    const { jueves, J } = await scenario();
+    await record('tomi', matchArgs(jueves, [J[0], J[1]], [J[2], J[3]]));
+
+    await db.as(uid('fran'));
+    await db.rpc('leave_group', { p_group_id: jueves });
+
+    const franSnap = await snapshot('fran');
+    expect(franSnap.groups).toEqual([]);
+    expect(franSnap.matches).toEqual([]);
+
+    const tomiSnap = await snapshot('tomi');
+    expect(tomiSnap.groups).toHaveLength(1);
+    expect(tomiSnap.groups[0].memberIds).toHaveLength(3);
+    expect(tomiSnap.matches).toHaveLength(1);
+  });
+
+  it('si sale el único admin, el rol pasa a otro integrante con cuenta (nunca a un invitado)', async () => {
+    const { p, jueves } = await scenario();
+    await db.as(uid('tomi'));
+    const guestId = await db.rpc<string>('add_guest', { p_group_id: jueves, p_name: 'Pipo' });
+    await db.rpc('leave_group', { p_group_id: jueves });
+
+    expect((await snapshot('tomi')).groups).toEqual([]);
+    const franSnap = await snapshot('fran');
+    expect(franSnap.groups[0].adminIds).toHaveLength(1);
+    expect([p.fran, p.nico, p.mati]).toContain(franSnap.groups[0].adminIds[0]);
+    expect(franSnap.groups[0].adminIds).not.toContain(guestId);
+  });
+
+  it('quien no pertenece al grupo recibe P0002 (no revela existencia)', async () => {
+    const { jueves } = await scenario();
+    await db.as(uid('extra'));
+    await fails(
+      () => db.rpc('leave_group', { p_group_id: jueves }),
+      'P0002',
+      /Grupo no encontrado/,
     );
   });
 });
