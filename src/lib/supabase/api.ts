@@ -33,6 +33,7 @@ export interface RemoteApi {
   saveProfile(p: ProfileInput): Promise<void>;
   requestAccountDeletion(): Promise<void>;
   createGroup(name: string, color: string): Promise<GroupId>;
+  leaveGroup(groupId: GroupId): Promise<void>;
   getInvite(groupId: GroupId): Promise<string>;
   rotateInvite(groupId: GroupId): Promise<string>;
   previewInvite(code: string): Promise<JoinPreview>;
@@ -81,6 +82,9 @@ export function createRemoteApi(client: RpcClient): RemoteApi {
       await call('request_account_deletion');
     },
     createGroup: (name, color) => call<string>('create_group', { p_name: name, p_color: color }),
+    leaveGroup: async (groupId) => {
+      await call('leave_group', { p_group_id: groupId });
+    },
     getInvite: (groupId) => call<string>('get_group_invite', { p_group_id: groupId }),
     rotateInvite: (groupId) => call<string>('rotate_group_invite', { p_group_id: groupId }),
     previewInvite: (code) => call<JoinPreview>('preview_invite', { p_code: code }),

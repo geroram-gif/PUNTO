@@ -1,11 +1,12 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { CourtArt } from '@/components/CourtArt';
 import { DuoHighlightCard, DuoStatCard, ProvisionalDuoRow } from '@/components/DuoStatCard';
 import { EmptyState } from '@/components/EmptyState';
 import { GroupHeader } from '@/components/GroupHeader';
+import { GroupOptionsSheet, GroupSwitcherSheet } from '@/components/GroupOptionsSheet';
 import { HeadToHeadSummary } from '@/components/HeadToHeadSummary';
 import { InviteSheet } from '@/components/InviteSheet';
 import { RemoteInviteSheet } from '@/components/RemoteInviteSheet';
@@ -13,7 +14,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { MatchCard } from '@/components/MatchCard';
 import { PlayerStatCard } from '@/components/PlayerStatCard';
 import { ProvisionalRankingRow, RankingTable } from '@/components/RankingRow';
-import { Icon, Txt, useTopInset } from '@/components/ui';
+import { Button, Icon, Txt, useTopInset } from '@/components/ui';
 import { usePunto } from '@/lib/store';
 import { colors, layout, palette, radius, space } from '@/theme';
 
@@ -74,6 +75,9 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
   const [tab, setTab] = useState<GroupTab>(initialTab);
   const [showAllDuos, setShowAllDuos] = useState(false);
   const [invite, setInvite] = useState(false);
+  const [options, setOptions] = useState(false);
+  const [switcher, setSwitcher] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const top = useTopInset();
 
   const g = useMemo(() => groupVM(c, state.groupId, showAllDuos), [c, state.groupId, showAllDuos]);
@@ -97,14 +101,38 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
           titleSize={28}
           title="Todavía no tenés grupos."
           text="Cuando crees uno o aceptes una invitación, acá vas a ver el ranking, los partidos y las duplas."
-        />
+        >
+          {isRemote ? (
+            <>
+              <Button label="Crear un grupo" onPress={() => router.push('/group/new' as Href)} />
+              <Button
+                label="Tengo una invitación"
+                tone="outlineLight"
+                onPress={() => router.push('/join' as Href)}
+              />
+            </>
+          ) : null}
+        </EmptyState>
       </View>
     );
 
   const sub = colors.text.onLightSecondary;
-  const isAdmin = !!state.groups.find((x) => x.id === g.id)?.adminIds.includes(state.me);
+  const rawGroup = state.groups.find((x) => x.id === g.id);
+  const isAdmin = !!rawGroup?.adminIds.includes(state.me);
+  const isOnlyAdmin = isAdmin && (rawGroup?.adminIds.length ?? 0) === 1;
+  const canSwitchGroup = state.groups.length > 1;
   const pending = state.pendingRequests.filter((r) => r.groupId === g.id);
   const h2hTo = (id: string) => openH2H(id, g.id, 'group');
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await actions.refresh();
+    } catch {
+      // el store ya refleja el error si corresponde
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.cream }}>
@@ -114,10 +142,22 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
         onTab={setTab}
         onBack={goBack}
         onInvite={() => setInvite(true)}
+        onOptions={() => setOptions(true)}
+        onSwitchGroup={() => setSwitcher(true)}
+        canSwitchGroup={canSwitchGroup}
       />
       <ScrollView
         accessibilityLabel={GROUP_TABS.find(([k]) => k === tab)![1]}
         style={{ flex: 1 }}
+        refreshControl={
+          isRemote ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void onRefresh()}
+              tintColor={palette.navy}
+            />
+          ) : undefined
+        }
         contentContainerStyle={{
           paddingTop: space[2],
           paddingHorizontal: layout.screenGutter,
@@ -296,6 +336,26 @@ function GroupBody({ initialTab }: { initialTab: GroupTab }) {
           onClose={() => setInvite(false)}
         />
       )}
+      <GroupOptionsSheet
+        visible={options}
+        groupId={g.id}
+        groupName={g.name}
+        isOnlyAdmin={isOnlyAdmin}
+        canSwitchGroup={canSwitchGroup}
+        onInvite={() => setInvite(true)}
+        onSwitchGroup={() => setSwitcher(true)}
+        onLeft={() => {
+          if (state.groups.length <= 1) router.navigate('/' as Href);
+        }}
+        onClose={() => setOptions(false)}
+      />
+      <GroupSwitcherSheet
+        visible={switcher}
+        groups={state.groups}
+        currentId={g.id}
+        onSelect={(id) => actions.selectGroup(id)}
+        onClose={() => setSwitcher(false)}
+      />
     </View>
   );
 }
