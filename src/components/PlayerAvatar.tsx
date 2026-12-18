@@ -1,12 +1,15 @@
 import { View } from 'react-native';
 
 import type { AvatarVM } from '@/features/shared/ctx';
+import { palette } from '@/theme';
 
 import { Txt } from './ui';
 
 /**
  * Avatar de jugador: iniciales sobre su color. Los invitados van sin fondo y con borde
  * punteado. `ring` dibuja el aro que separa avatares superpuestos (box-shadow del prototipo).
+ * Si el color del avatar coincide con el fondo (`background`) o con el aro, el aro exterior
+ * pasa a un color de contraste para que la identidad no se pierda (coral sobre coral).
  */
 export function PlayerAvatar({
   av,
@@ -15,6 +18,7 @@ export function PlayerAvatar({
   display = false,
   ring,
   ringWidth = 2,
+  background,
   style,
 }: {
   av: AvatarVM;
@@ -24,8 +28,14 @@ export function PlayerAvatar({
   display?: boolean;
   ring?: string;
   ringWidth?: number;
+  /** Color de la superficie sobre la que se dibuja. */
+  background?: string;
   style?: object;
 }) {
+  const surface = ring ?? background;
+  const clash = !av.dashed && !!surface && av.bg.toLowerCase() === surface.toLowerCase();
+  const contrast = av.bg === palette.navy ? palette.cream : palette.navy;
+  const outer = clash ? contrast : ring;
   const inner = (
     <View
       style={{
@@ -45,15 +55,15 @@ export function PlayerAvatar({
       </Txt>
     </View>
   );
-  if (!ring) return <View style={style}>{inner}</View>;
+  if (!outer) return <View style={style}>{inner}</View>;
   return (
     <View
       style={[
         {
           borderRadius: (size + ringWidth * 2) / 2,
           borderWidth: ringWidth,
-          borderColor: ring,
-          backgroundColor: ring,
+          borderColor: outer,
+          backgroundColor: outer,
         },
         style,
       ]}

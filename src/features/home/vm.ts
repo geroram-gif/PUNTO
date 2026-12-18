@@ -1,53 +1,38 @@
+import { plural } from '@/lib/format';
 import {
   fmtLong,
-  h2h,
-  h2hHeadline,
-  MIN_H2H,
   newestFirst,
-  partnersAndRivals,
   playerStats,
-  rankOf,
-  relDay,
+  sideOf,
   winnerOf,
+  type Match,
+  type PlayerId,
 } from '@/lib/stats';
 
-import { capitalize, type Ctx, type MatchCardVM, type StreakVM } from '../shared/ctx';
+import { capitalize, type AvatarVM, type Ctx } from '../shared/ctx';
 
-export interface HomeVM {
-  meName: string;
-  meInitials: string;
-  dateLabel: string;
-  hasData: boolean;
-  win: {
-    pct: number;
-    pj: number;
-    g: number;
-    p: number;
-    barRatio: number;
-    scopeLabel: string;
-    aria: string;
-  } | null;
-  streak: StreakVM | null;
-  rival: {
-    rivalId: string;
-    groupId: string;
-    group: string;
-    title: string;
-    text: string;
-    score: string;
-  } | null;
-  last: MatchCardVM | null;
-  activity: {
-    matchId: string;
-    gini: string;
-    gbg: string;
-    title: string;
-    meta: string;
-    score: string;
-    aria: string;
-  }[];
-  groups: GroupCardVM[];
-  groupsCount: string;
+/** Una fila de la postal: dos identidades, sus nombres y los games de cada set. */
+export interface PostcardRowVM {
+  names: string;
+  avatars: [AvatarVM, AvatarVM];
+  sets: number[];
+  won: boolean;
+}
+
+/** Postal del último partido propio (Inicio). La pareja ganadora siempre va arriba. */
+export interface PostcardVM {
+  id: string;
+  /** `win` → mitad superior lime; `loss` → lilac. */
+  tone: 'win' | 'loss';
+  /** Grupo y día en una línea propia. */
+  kicker: string;
+  /** Titular de dos líneas, sin inventar cómo se vivió el partido. */
+  title: string;
+  /** «Ganaste» / «Perdiste»: el resultado nunca se comunica solo con color. */
+  outcome: string;
+  top: PostcardRowVM;
+  bot: PostcardRowVM;
+  aria: string;
 }
 
 export interface GroupCardVM {
@@ -55,121 +40,200 @@ export interface GroupCardVM {
   ini: string;
   bg: string;
   name: string;
-  meta: string;
-  badge: string;
-  badgeSub: string;
+  stack: AvatarVM[];
+  more: string | null;
+  membersLabel: string;
+  /** «Hoy», «Ayer», «Jue 29 oct» o «Sin partidos». */
+  lastDateLabel: string;
+  lastDateAria: string;
   aria: string;
 }
 
-/** Inicio (prototipo: «01 INICIO»). */
+export interface DiaryVM {
+  matchId: string;
+  gini: string;
+  gbg: string;
+  title: string;
+  meta: string;
+  score: string;
+  aria: string;
+}
+
+export interface HomeVM {
+  meName: string;
+  meAvatar: AvatarVM;
+  dateLabel: string;
+  /** Jugó al menos un partido propio. */
+  hasData: boolean;
+  postcard: PostcardVM | null;
+  groups: GroupCardVM[];
+  /** «Ver todos» con varios grupos; «Gestionar» con uno (mismas acciones). */
+  groupsAction: string;
+  groupsActionAria: string;
+  diary: DiaryVM[];
+}
+
+const DIARY_MAX = 3;
+const STACK_MAX = 4;
+
+/** Inicio: qué pasó en la cancha. Sin porcentajes, rachas ni progreso al ranking. */
 export function homeVM(c: Ctx): HomeVM {
-  const { me, today } = c;
+  const { me } = c;
   const gs = playerStats(c.myMatches, me);
-  const vm: HomeVM = {
+  const lastMine = newestFirst(gs.matches)[0] ?? null;
+  const groups = groupCards(c);
+  const one = groups.length === 1;
+  return {
     meName: c.pl(me).name,
-    meInitials: c.pl(me).initials,
-    dateLabel: capitalize(fmtLong(today)),
+    meAvatar: c.av(me, true),
+    dateLabel: capitalize(fmtLong(c.today)),
     hasData: gs.pj > 0,
-    win: null,
-    streak: null,
-    rival: null,
-    last: null,
-    activity: [],
-    groups: [],
-    groupsCount: String(c.myGroups.length),
-  };
-  if (gs.pj) {
-    const n = c.myGroups.length;
-    vm.win = {
-      pct: gs.pct,
-      pj: gs.pj,
-      g: gs.g,
-      p: gs.p,
-      barRatio: gs.g / gs.pj,
-      scopeLabel: 'Global · ' + n + (n === 1 ? ' grupo' : ' grupos'),
-      aria:
-        'Tu porcentaje de victorias global: ' +
-        gs.pct +
-        ' por ciento, ' +
-        gs.g +
-        ' ganados y ' +
-        gs.p +
-        ' perdidos en ' +
-        gs.pj +
-        ' partidos.',
-    };
-    vm.streak = c.streakVM(gs);
-    const topR = partnersAndRivals(c.myMatches, me).rivals.find((r) => r.n >= MIN_H2H);
-    if (topR) {
-      const rgid = topR.groupIds[0];
-      const rg = c.gById(rgid);
-      const hr = h2h(c.gm(rgid), me, topR.id);
-      const rname = c.pl(topR.id).name;
-      const hl = h2hHeadline(hr, c.pl(me).name, rname);
-      const text =
-        hr.aW > hr.bW
-          ? 'Le ganaste ' + hr.aW + ' de ' + hr.total + ' cruces a ' + rname + '.'
-          : hr.bW > hr.aW
-            ? rname + ' te ganó ' + hr.bW + ' de ' + hr.total + ' cruces.'
-            : hr.aW + ' a ' + hr.bW + ' con ' + rname + ' en ' + hr.total + ' cruces.';
-      vm.rival = {
-        rivalId: topR.id,
-        groupId: rgid,
-        group: rg ? c.gname(rg) : '',
-        title: hl.title,
-        text,
-        score: hr.aW + '-' + hr.bW,
-      };
-    }
-    const lastMine = newestFirst(gs.matches)[0];
-    if (lastMine) vm.last = c.card(lastMine);
-    vm.activity = newestFirst(c.myMatches)
-      .slice(0, 3)
+    postcard: lastMine ? postcard(c, lastMine, gs.pj === 1) : null,
+    groups,
+    groupsAction: one ? 'Gestionar' : 'Ver todos',
+    groupsActionAria: one
+      ? 'Gestionar grupos: cambiar, crear o unirte'
+      : 'Ver todos tus grupos, crear o unirte',
+    // El id de la postal se filtra antes de tomar tres: nunca se repite el mismo partido.
+    diary: newestFirst(c.myMatches)
       .filter((m) => m.id !== lastMine?.id)
-      .map((m) => {
-        const w = winnerOf(m);
-        const top = w === 'B' ? m.teamB : m.teamA;
-        const bot = w === 'B' ? m.teamA : m.teamB;
-        const g = c.gById(m.groupId)!;
-        return {
-          matchId: m.id,
-          gini: g.initials,
-          gbg: g.color,
-          title: c.names(top) + ' le ganaron a ' + c.names(bot),
-          meta: c.gname(g) + ' · ' + relDay(m.date, today),
-          score: c.scoreFor(m, w),
-          aria:
-            c.names(top) +
-            ' le ganaron a ' +
-            c.names(bot) +
-            ' en ' +
-            c.gname(g) +
-            ', ' +
-            relDay(m.date, today) +
-            '. Ver detalle.',
-        };
-      });
+      .slice(0, DIARY_MAX)
+      .map((m) => diaryRow(c, m)),
+  };
+}
+
+function teamNames(c: Ctx, team: readonly PlayerId[]): string {
+  const { me } = c;
+  if (team.includes(me)) {
+    const partner = team.find((x) => x !== me);
+    return 'Vos y ' + (partner ? c.pl(partner).name : '');
   }
-  vm.groups = c.myGroups.map((g) => {
-    const ms = c.gm(g.id);
-    const rk = rankOf(ms, g, c.players, me);
-    const ps = playerStats(ms, me);
-    const last = newestFirst(ms)[0];
-    const meta =
-      g.memberIds.length +
-      ' miembros · ' +
-      (last ? 'último partido ' + relDay(last.date, today) : 'sin partidos todavía');
-    return {
+  return c.names(team);
+}
+
+function setsAria(sets: number[][]): string {
+  const parts = sets.map(([a, b]) => a + ' a ' + b);
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' y ' + parts.at(-1) : parts[0];
+}
+
+function postcard(c: Ctx, m: Match, debut: boolean): PostcardVM {
+  const { me } = c;
+  const w = winnerOf(m);
+  const side = sideOf(m, me);
+  const won = side === w;
+  const winT = w === 'B' ? m.teamB : m.teamA;
+  const losT = w === 'B' ? m.teamA : m.teamB;
+  const card = c.card(m);
+  const g = c.gById(m.groupId);
+  const gname = g ? c.gname(g) : '';
+  const partner = (side === 'A' ? m.teamA : m.teamB).find((x) => x !== me);
+  const partnerName = partner ? c.pl(partner).name : '';
+  const winners = winT.map((x) => c.pl(x).name).join(' y ');
+  const title = debut
+    ? won
+      ? 'Debut y victoria.'
+      : 'Se viene revancha.'
+    : won
+      ? 'Ganaste con ' + partnerName + '.'
+      : 'Ganaron ' + winners + '.';
+  const sets = card.topSets.map((v, i) => [v, card.botSets[i]]);
+  const top = teamNames(c, winT);
+  const bot = teamNames(c, losT);
+  return {
+    id: m.id,
+    tone: won ? 'win' : 'loss',
+    kicker: gname + ' · ' + c.dayLabel(m.date),
+    title,
+    outcome: won ? 'Ganaste' : 'Perdiste',
+    top: {
+      names: top,
+      avatars: [c.av(winT[0], false), c.av(winT[1], false)],
+      sets: card.topSets,
+      won: true,
+    },
+    bot: {
+      names: bot,
+      avatars: [c.av(losT[0], false), c.av(losT[1], false)],
+      sets: card.botSets,
+      won: false,
+    },
+    aria:
+      title +
+      ' ' +
+      (won ? 'Ganaste' : 'Perdiste') +
+      ': ' +
+      top +
+      ' ganaron a ' +
+      bot +
+      ' ' +
+      setsAria(sets) +
+      '. ' +
+      gname +
+      ', ' +
+      c.dayAria(m.date) +
+      '. Ver partido.',
+  };
+}
+
+function diaryRow(c: Ctx, m: Match): DiaryVM {
+  const { me } = c;
+  const w = winnerOf(m);
+  const side = sideOf(m, me);
+  const top = w === 'B' ? m.teamB : m.teamA;
+  const bot = w === 'B' ? m.teamA : m.teamB;
+  const g = c.gById(m.groupId)!;
+  const mine = side === 'A' ? m.teamA : m.teamB;
+  const partner = mine.find((x) => x !== me);
+  const partnerName = partner ? c.pl(partner).name : '';
+  // Si participó, en segunda persona; si no, en tercera.
+  const title = !side
+    ? 'Ganaron ' + c.names(top) + '.'
+    : side === w
+      ? 'Ganaste con ' + partnerName + '.'
+      : 'Perdiste con ' + partnerName + '.';
+  return {
+    matchId: m.id,
+    gini: g.initials,
+    gbg: g.color,
+    title,
+    meta: c.gname(g) + ' · ' + c.dayLabel(m.date),
+    score: c.scoreFor(m, w),
+    aria:
+      c.names(top) +
+      ' le ganaron a ' +
+      c.names(bot) +
+      ' en ' +
+      c.gname(g) +
+      ', ' +
+      c.dayAria(m.date) +
+      ', ' +
+      c.scoreFor(m, w) +
+      '. Ver detalle.',
+  };
+}
+
+/** Accesos a grupos ordenados por actividad reciente (los sin partidos, al final). */
+function groupCards(c: Ctx): GroupCardVM[] {
+  const rows = c.myGroups.map((g, order) => {
+    const last = newestFirst(c.gm(g.id))[0];
+    const n = g.memberIds.length;
+    const membersLabel = plural(n, 'miembro', 'miembros');
+    const lastDateLabel = last ? c.dayLabel(last.date) : 'Sin partidos';
+    const lastDateAria = last ? 'último partido ' + c.dayAria(last.date) : 'sin partidos todavía';
+    const vm: GroupCardVM = {
       id: g.id,
       ini: g.initials,
       bg: g.color,
       name: c.gname(g),
-      meta,
-      badge: rk ? '#' + rk.pos : ps.pj ? ps.pj + '/5' : '—',
-      badgeSub: rk ? 'de ' + rk.of : ps.pj ? 'provisorio' : 'sin partidos',
-      aria:
-        c.gname(g) + ', ' + meta + (rk ? ', estás en el puesto ' + rk.pos + ' de ' + rk.of : ''),
+      stack: g.memberIds.slice(0, STACK_MAX).map((i) => c.av(i, false)),
+      more: n > STACK_MAX ? '+' + (n - STACK_MAX) : null,
+      membersLabel,
+      lastDateLabel,
+      lastDateAria,
+      aria: c.gname(g) + ', ' + membersLabel + ', ' + lastDateAria + '. Ver resumen.',
     };
+    return { vm, key: last ? last.date + ':' + String(last.seq).padStart(6, '0') : '', order };
   });
-  return vm;
+  rows.sort((a, b) => (a.key === b.key ? a.order - b.order : a.key < b.key ? 1 : -1));
+  return rows.map((r) => r.vm);
 }

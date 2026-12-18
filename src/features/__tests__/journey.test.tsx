@@ -26,10 +26,13 @@ describe('recorrido completo', () => {
   it('registrar un partido actualiza grupo, cara a cara y perfil', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     expect(screen.getByText('Hola, Tomi.')).toBeVisible();
-    expect(screen.getByText('64%')).toBeVisible();
-    expect(screen.getByText('Racha: 3 ganados')).toBeVisible();
-    expect(screen.getByRole('header', { name: 'Últimos partidos' })).toBeVisible();
-    expect(screen.getByText('Le ganaste 8 de 10 cruces a Nico.')).toBeVisible();
+    // Inicio cuenta lo último que pasó; las cifras viven en el perfil.
+    expect(
+      screen.getByRole('button', { name: /^Ganaste con Fran\. Ganaste: Vos y Fran/ }),
+    ).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Tus grupos' })).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Diario' })).toBeVisible();
+    expect(screen.queryByText('64%')).toBeNull();
 
     // Inicio → Grupo
     await press(/^Los del Jueves, 8 miembros/);
@@ -93,15 +96,18 @@ describe('recorrido completo', () => {
     expect(screen).toHavePathname('/profile');
     expect(screen.getByText('65%')).toBeVisible();
     expect(screen.getByText('15 PJ · 10 G · 67%')).toBeVisible();
-    expect(screen.getByLabelText('Racha: 4 ganados. Mejor racha: 5.')).toBeVisible();
+    expect(screen.getByLabelText('Racha de victorias: 4 al hilo.')).toBeVisible();
+    await press(/por ciento de victorias/);
     expect(
       screen.getByLabelText(/^Sets: \d+ ganados, \d+ perdidos, \d+ por ciento$/),
     ).toBeVisible();
+    await press('Cerrar');
     expect(screen.getByText(/^Tu historial global es privado/)).toBeVisible();
   });
 
-  it('Inicio abre el detalle de la actividad reciente y el cara a cara', async () => {
+  it('Inicio abre el detalle del diario sin repetir la postal', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
+    // El partido de la postal no se repite en el diario.
     expect(
       screen.queryByRole('button', { name: /^Tomi y Fran le ganaron a Nico y Lean/ }),
     ).toBeNull();
@@ -110,15 +116,12 @@ describe('recorrido completo', () => {
     await fireEvent.press(
       within(screen.getByLabelText('Detalle del partido')).getByRole('button', { name: 'Cerrar' }),
     );
-    await press(/^Cara a cara · Los del Jueves/);
-    expect(screen).toHavePathname('/groups/h2h');
-    await press('Volver');
     expect(screen).toHavePathname('/');
   });
 
   it('corregir y borrar desde el detalle recalcula todo', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
-    await press(/^Tomi y Fran ganaron a Nico y Lean, 6-4, 6-3/);
+    await press(/^Ganaste con Fran\./);
     expect(screen.getByText('Detalle del partido')).toBeVisible();
     expect(
       screen.getByText(
@@ -135,10 +138,11 @@ describe('recorrido completo', () => {
     ).toBeVisible();
     await press('Sí, borrar partido');
     expect(screen.getByText('Partido borrado. Las estadísticas se recalcularon.')).toBeVisible();
-    expect(screen.getByText('62%')).toBeVisible();
+    // La postal pasa al partido anterior.
+    expect(screen.getByRole('button', { name: /^Ganaste con Bruno\./ })).toBeVisible();
 
     // Corregir el último que queda (Tomi y Bruno en Los Pibes, cargado por Tomi): pasa a perderlo
-    await press(/^Tomi y Bruno ganaron a Gonza y Facu/);
+    await press(/^Ganaste con Bruno\./);
     await press('Corregir');
     expect(screen).toHavePathname('/match/new');
     expect(screen.getByText('Corregir partido')).toBeVisible();
@@ -151,7 +155,7 @@ describe('recorrido completo', () => {
     expect(
       screen.getByText('Partido corregido. Ranking, rachas y duplas recalculados.'),
     ).toBeVisible();
-    expect(screen.getByText('Racha: 1 perdido')).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Ganaron Gonza y Facu\. Perdiste:/ })).toBeVisible();
   });
 
   it('resultado inválido no deja revisar y el error de red conserva lo cargado', async () => {
@@ -198,6 +202,7 @@ describe('recorrido completo', () => {
 
   it('el detalle de un partido ajeno no deja corregir', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await press('Historial');
     await press(/^Perdido con Facu contra Bruno y Gonza/);
     expect(
       screen.getByText('Solo quien lo cargó (Gonza) o un admin del grupo puede corregirlo.'),
@@ -222,7 +227,7 @@ describe('recorrido completo', () => {
 
   it('borrar desde Inicio se queda en Inicio', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
-    await press(/^Tomi y Fran ganaron a Nico y Lean, 6-4, 6-3/);
+    await press(/^Ganaste con Fran\./);
     await press('Borrar');
     await press('Sí, borrar partido');
     expect(screen.getByText('Partido borrado. Las estadísticas se recalcularon.')).toBeVisible();

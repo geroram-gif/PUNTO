@@ -36,3 +36,4 @@ export {
 export { duoStats, topDuo, type DuoRecord } from './duos';
 export { h2h, h2hHeadline, type H2HResult, type H2HMeeting, type H2HHeadline } from './h2h';
 export { impact, type Impact } from './impact';
+export { rankHistory, RANK_HISTORY_CLOSES, type RankHistoryPoint } from './rankHistory';

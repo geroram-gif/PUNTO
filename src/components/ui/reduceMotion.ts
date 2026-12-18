@@ -1,29 +1,41 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+
+import { setHapticsMuted } from './haptics';
 
 /**
- * «Reducir movimiento» del sistema. `known` es false hasta que iOS responde: mientras tanto no
- * se arranca ninguna animación (así quien pidió reducir el movimiento nunca ve una a medias).
+ * «Reducir movimiento» del sistema. El valor inicial es sincrónico (`useReducedMotion` de
+ * Reanimated), así la entrada del primer montaje corre si está apagado y nunca se arranca
+ * una animación si está prendido. El listener de `AccessibilityInfo` sigue los cambios en vivo.
+ * Nunca esconde contenido: con reducción activa todo aparece quieto, en su valor final.
  */
-export function useReduceMotionState(): { reduce: boolean; known: boolean } {
-  const [s, setS] = useState({ reduce: false, known: false });
+export function useReduceMotion(): boolean {
+  const initial = useReducedMotion();
+  const [reduce, setReduce] = useState(initial);
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled().then(
-      (v) => alive && setS({ reduce: v, known: true }),
-      () => alive && setS({ reduce: false, known: true }),
+      (v) => {
+        if (!alive) return;
+        setReduce(v);
+        setHapticsMuted(v);
+      },
+      () => {},
     );
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) =>
-      setS({ reduce: v, known: true }),
-    );
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => {
+      setReduce(v);
+      setHapticsMuted(v);
+    });
     return () => {
       alive = false;
       sub.remove();
     };
   }, []);
-  return s;
+  return reduce;
 }
 
-export function useReduceMotion(): boolean {
-  return useReduceMotionState().reduce;
+/** Compatibilidad: el valor ya se conoce desde el primer render. */
+export function useReduceMotionState(): { reduce: boolean; known: boolean } {
+  return { reduce: useReduceMotion(), known: true };
 }

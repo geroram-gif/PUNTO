@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { FORMAT_LABEL, fmtLong, playerStats, sideOf, type MatchId } from '@/lib/stats';
 
 import { capitalize, type Ctx, type MatchCardVM } from '../shared/ctx';
@@ -72,7 +73,9 @@ export function matchSheetVM(c: Ctx, id: MatchId | null): MatchSheetVM | null {
           (ia.pj ? ia.pct + '%' : 'sin partidos') +
           '. Tu racha actual quedaría en ' +
           (ga2.streak.n
-            ? ga2.streak.n + (ga2.streak.type === 'W' ? ' ganados' : ' perdidos')
+            ? ga2.streak.type === 'W'
+              ? plural(ga2.streak.n, 'ganado', 'ganados')
+              : plural(ga2.streak.n, 'perdido', 'perdidos')
             : 'cero') +
           '.'
         : null,

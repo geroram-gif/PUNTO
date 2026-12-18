@@ -51,10 +51,10 @@ export function MatchHistoryRow({
         </Txt>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Txt w={600} s={14} ell>
+        <Txt w={600} s={14}>
           {title}
         </Txt>
-        <Txt s={12} c={palette.slate} ell>
+        <Txt s={12} c={palette.slate}>
           {meta}
         </Txt>
       </View>

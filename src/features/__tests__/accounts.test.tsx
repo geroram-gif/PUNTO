@@ -179,7 +179,7 @@ describe('usuario nuevo', () => {
 
     // 3. Inicio vacío: sin cifras inventadas.
     await see('Hola, Nico.');
-    await see('Tu historia arranca con el primer partido.');
+    await see('¿Con quién jugás?');
     expect(screen.queryByText('Tu % de victorias')).toBeNull();
 
     // 4. Crear un grupo privado.
@@ -191,7 +191,7 @@ describe('usuario nuevo', () => {
     await press('Crear grupo');
     await see('Grupo creado. Invitá a los tuyos con el botón Invitar.');
     await see('Los del Jueves');
-    await see('1 miembros · sin partidos todavía');
+    await see('1 miembro · sin partidos todavía');
 
     // 5. Invitación: código para compartir.
     await press('Invitar');
@@ -227,12 +227,14 @@ describe('usuario nuevo', () => {
     // 7. Resultado con las cifras del servidor.
     await see('Partido cargado.');
     await see('Nico y Fran');
-    await see('Tu % global: 0% → 100% · 1 partidos');
+    await see('Tu % global: 0% → 100% · 1 partido');
     await press('Ver el grupo');
     await see('4 miembros · 1 partido');
     await press('Perfil', 'tab');
-    await see('100%');
-    await see('1 PJ · 1 G · 100%');
+    // Con un solo partido no hay anillo ni % de mentira: el partido y el balance del grupo.
+    await see('1 partido');
+    await see('1 partido · 1 ganado');
+    expect(screen.queryByText('100%')).toBeNull();
 
     // 8. Todo quedó guardado en el servidor, con los invitados como jugadores sin cuenta.
     const snap = await remote.load();
@@ -270,7 +272,7 @@ describe('usuario nuevo', () => {
     boot(nico.session);
     await renderRouter(APP, { initialUrl: '/' });
     await see('Hola, Nico.');
-    await see('100%');
+    await see('Debut y victoria.');
     await see('Tomás González'.slice(0, 0) + 'Los del Jueves');
   }, 60000);
 

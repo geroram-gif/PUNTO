@@ -1,11 +1,74 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, View, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { View, type ViewStyle } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  ZoomIn,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { motion, palette } from '@/theme';
+import { enterSpring, stagger } from '@/theme/motion';
 
-import { useReduceMotionState } from './reduceMotion';
+import { useReduceMotion } from './reduceMotion';
 
-/** Entra con un «pop» (0.6 → 1.06 → 1, 550 ms). Con «reducir movimiento» aparece quieto. */
+/**
+ * Entradas memoizadas fuera de las filas (una por índice): bloque i entra desde +20 con
+ * `FadeInDown.springify()` y demora i × 55 ms. Solo corren al montar de verdad: refrescar,
+ * volver de un detalle o remontar celdas no las repite porque el nodo ya está montado.
+ */
+const ENTER_DOWN = Array.from({ length: stagger.maxIndex + 1 }, (_, i) =>
+  FadeInDown.springify()
+    .damping(enterSpring.damping)
+    .stiffness(enterSpring.stiffness)
+    .mass(enterSpring.mass)
+    .delay(i * stagger.step)
+    .reduceMotion(ReduceMotion.System),
+);
+
+export function enterDown(index: number) {
+  return ENTER_DOWN[Math.min(Math.max(0, index), stagger.maxIndex)];
+}
+
+/**
+ * Bloque que entra escalonado. Con «reducir movimiento» aparece quieto. Nunca esconde
+ * contenido: la animación de entrada siempre termina en su valor final.
+ */
+export function FadeUp({
+  children,
+  delay = 0,
+  index,
+  style,
+}: {
+  children: ReactNode;
+  /** Demora en ms (compatibilidad); `index` usa la escala de 55 ms. */
+  delay?: number;
+  index?: number;
+  style?: ViewStyle;
+}) {
+  const reduce = useReduceMotion();
+  const i = index ?? Math.round(delay / stagger.step);
+  return (
+    <Animated.View entering={reduce ? undefined : enterDown(i)} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const popEntering = (delay: number) =>
+  ZoomIn.springify()
+    .damping(14)
+    .stiffness(260)
+    .mass(0.72)
+    .delay(delay)
+    .reduceMotion(ReduceMotion.System);
+
+/** Entra con un «pop» corto. Con «reducir movimiento» aparece quieto. */
 export function Pop({
   children,
   delay = 0,
@@ -15,86 +78,10 @@ export function Pop({
   delay?: number;
   style?: ViewStyle;
 }) {
-  const { reduce, known } = useReduceMotionState();
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!known) return;
-    if (reduce) {
-      v.setValue(1);
-      return;
-    }
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: motion.celebration.popDuration,
-      delay,
-      easing: Easing.bezier(0.2, 0.9, 0.25, 1.2),
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [known, reduce, delay, v]);
+  const reduce = useReduceMotion();
+  const entering = useMemo(() => popEntering(delay), [delay]);
   return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-          transform: [
-            { scale: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.6, 1.06, 1] }) },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-/** Aparece subiendo 6 pt (panel del sistema: 220 ms, ease-out). */
-export function FadeUp({
-  children,
-  delay = 0,
-  style,
-}: {
-  children: ReactNode;
-  delay?: number;
-  style?: ViewStyle;
-}) {
-  const { reduce, known } = useReduceMotionState();
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!known) return;
-    if (reduce) {
-      v.setValue(1);
-      return;
-    }
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: motion.panel.duration,
-      delay,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [known, reduce, delay, v]);
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: v,
-          transform: [
-            {
-              translateY: v.interpolate({
-                inputRange: [0, 1],
-                outputRange: [motion.panel.offsetY, 0],
-              }),
-            },
-          ],
-        },
-      ]}
-    >
+    <Animated.View entering={reduce ? undefined : entering} style={style}>
       {children}
     </Animated.View>
   );
@@ -108,23 +95,48 @@ const DOTS = [
   { dx: 100, dy: 30, size: 12, color: palette.navy, left: '61%', top: 48 },
 ] as const;
 
+function Dot({ d, t }: { d: (typeof DOTS)[number]; t: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const v = t.value;
+    return {
+      opacity: v < 0.3 ? v / 0.3 : 1 - (v - 0.3) / 0.7,
+      transform: [{ translateX: d.dx * v }, { translateY: d.dy * v }, { scale: 0.4 + 0.6 * v }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          left: d.left,
+          top: d.top,
+          width: d.size,
+          height: d.size,
+          borderRadius: d.size / 2,
+          backgroundColor: d.color,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 /** Puntos de la celebración (1,2 s). Decorativos: no se muestran con «reducir movimiento». */
 export function CelebrationDots() {
-  const { reduce, known } = useReduceMotionState();
-  const [v] = useState(() => new Animated.Value(0));
+  const reduce = useReduceMotion();
+  const t = useSharedValue(0);
   useEffect(() => {
-    if (!known || reduce) return;
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: motion.celebration.dotsDuration,
-      delay: 250,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [known, reduce, v]);
-  if (!known || reduce) return null;
+    if (reduce) return;
+    t.value = withDelay(
+      250,
+      withTiming(1, {
+        duration: motion.celebration.dotsDuration,
+        easing: Easing.out(Easing.ease),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [reduce, t]);
+  if (reduce) return null;
   return (
     <View
       pointerEvents="none"
@@ -133,24 +145,7 @@ export function CelebrationDots() {
       style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 160 }}
     >
       {DOTS.map((d, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            position: 'absolute',
-            left: d.left,
-            top: d.top,
-            width: d.size,
-            height: d.size,
-            borderRadius: d.size / 2,
-            backgroundColor: d.color,
-            opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 0] }),
-            transform: [
-              { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, d.dx] }) },
-              { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, d.dy] }) },
-              { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) },
-            ],
-          }}
-        />
+        <Dot key={i} d={d} t={t} />
       ))}
     </View>
   );

@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { colors, palette, radius } from '@/theme';
 
+import { PressScale } from './PressScale';
 import { Txt } from './Txt';
 
 export type ButtonTone =
@@ -17,7 +18,7 @@ const TONES: Record<ButtonTone, { bg: string; fg: string; border?: string }> = {
   disabled: { bg: palette.creamLine, fg: palette.slate },
 };
 
-/** Botón píldora del prototipo (alto 50-56). */
+/** Botón píldora del prototipo (alto 50-56). Responde con escala y un pulso liviano (L). */
 export function Button({
   label,
   onPress,
@@ -50,7 +51,9 @@ export function Button({
       ? 600
       : 700);
   return (
-    <Pressable
+    <PressScale
+      kind="button"
+      haptic="L"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
@@ -69,7 +72,7 @@ export function Button({
           {label}
         </Txt>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 

@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import {
   analyze,
   fmtShort,
@@ -8,7 +9,6 @@ import {
   winnerOf,
   type MatchId,
 } from '@/lib/stats';
-import { palette } from '@/theme/colors';
 
 import type { AvatarVM, Ctx } from '../shared/ctx';
 
@@ -47,10 +47,8 @@ export function resultVM(c: Ctx, id: MatchId | null): ResultVM | null {
     .slice(0, vis)
     .map((x) => (w === 'B' ? x[1] + '-' + x[0] : x[0] + '-' + x[1]));
   /** Sobre fondo coral, el avatar coral pasa a navy con iniciales coral. */
-  const resAv = (pid: string): AvatarVM => {
-    const a = c.av(pid, false);
-    return a.bg === palette.coral ? { ...a, bg: palette.navy, fg: palette.coral } : a;
-  };
+  // Identidad estable: mismo color siempre; el aro de PlayerAvatar resuelve coral sobre coral.
+  const resAv = (pid: string): AvatarVM => c.av(pid, false);
   const before = c.myMatches.filter((m) => m.id !== rm.id);
   const b0 = playerStats(before, me);
   const a0 = playerStats(c.myMatches, me);
@@ -90,8 +88,14 @@ export function resultVM(c: Ctx, id: MatchId | null): ResultVM | null {
       const n = a0.streak.n;
       vm.hasBig = n >= 2;
       vm.big = String(n);
-      vm.title = n >= 2 ? 'al hilo.' : 'Volviste a ganar.';
-      vm.text = n >= 2 ? 'Sumaste ' + n + ' victorias seguidas.' : 'Cortaste la mala racha.';
+      const debut = b0.pj === 0;
+      vm.title = n >= 2 ? 'al hilo.' : debut ? 'Ganaste tu primer partido.' : 'Volviste a ganar.';
+      vm.text =
+        n >= 2
+          ? 'Sumaste ' + plural(n, 'victoria seguida', 'victorias seguidas') + '.'
+          : debut
+            ? 'Debut y victoria.'
+            : 'Cortaste la mala racha.';
     } else {
       const prevW = b0.streak.type === 'W' ? b0.streak.n : 0;
       vm.title = prevW >= 2 ? 'Se cortó la racha.' : 'Se viene revancha.';
@@ -104,8 +108,13 @@ export function resultVM(c: Ctx, id: MatchId | null): ResultVM | null {
     }
     vm.lines.push(
       b0.pct === a0.pct
-        ? 'Tu % global se mantiene en ' + a0.pct + '% · ' + a0.pj + ' partidos'
-        : 'Tu % global: ' + b0.pct + '% → ' + a0.pct + '% · ' + a0.pj + ' partidos',
+        ? 'Tu % global se mantiene en ' + a0.pct + '% · ' + plural(a0.pj, 'partido', 'partidos')
+        : 'Tu % global: ' +
+            b0.pct +
+            '% → ' +
+            a0.pct +
+            '% · ' +
+            plural(a0.pj, 'partido', 'partidos'),
     );
     if (rkA && (!rkB || rkB.pos !== rkA.pos))
       vm.lines.push(

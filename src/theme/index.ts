@@ -11,3 +11,4 @@ export {
 } from './typography';
 export { space, layout, radius, shadow, motion, protoShadow } from './layout';
 export { fontAssets } from './fonts';
+export { S, T, BRAND_BEZIER, springs, timings, pressScale, stagger, enterSpring } from './motion';

@@ -1,4 +1,5 @@
 /** View-models: cada texto y cifra de los estados del prototipo. */
+import type { Match } from '@/lib/stats';
 import { blankDraft, initialState, type DemoScenario, type Draft } from '@/lib/store';
 
 import { groupVM } from '../group/vm';
@@ -22,49 +23,110 @@ const today = '2026-10-31';
 const ctx = (scenario: DemoScenario = 'demo', longNames = false) =>
   makeCtx(initialState({ scenario, loading: false }), { me: 'tomi', today, longNames });
 
+/** Solo «Los del Martes», sin partidos: el usuario todavía no jugó nada. */
+const martesOnly = () => {
+  const s = initialState({ scenario: 'grupo-sin-partidos', loading: false });
+  s.groups = s.groups.filter((g) => g.id === 'martes');
+  s.matches = [];
+  return s;
+};
+
+const withMatch = (m: Partial<Match>) => {
+  const s = martesOnly();
+  s.matches.push({
+    id: 'n1',
+    groupId: 'martes',
+    date: today,
+    seq: 99,
+    teamA: ['tomi', 'fran'],
+    teamB: ['mati', 'bruno'],
+    format: 'bo3',
+    sets: [
+      [6, 3],
+      [4, 6],
+      [7, 5],
+    ],
+    createdBy: 'tomi',
+    edited: false,
+    ...m,
+  });
+  return makeCtx(s, { me: 'tomi', today });
+};
+
 describe('Inicio', () => {
-  it('demo', () => {
-    const vm = homeVM(ctx());
+  it('demo: postal propia, grupos por actividad y diario sin repetir la postal', () => {
+    const c = ctx();
+    const vm = homeVM(c);
     expect(vm.dateLabel).toBe('Sábado 31 de octubre');
-    expect(vm.win).toMatchObject({ pct: 64, pj: 22, g: 14, p: 8, scopeLabel: 'Global · 2 grupos' });
-    expect(vm.streak).toMatchObject({
-      label: '3 ganados',
-      bestLabel: 'Mejor racha: 5',
+    expect(vm.meAvatar).toEqual(c.av('tomi', true));
+    expect(vm.postcard).toMatchObject({
+      id: 'm36',
+      tone: 'win',
+      outcome: 'Ganaste',
+      kicker: 'Los del Jueves · Jue 29 oct',
+      title: 'Ganaste con Fran.',
+      top: { names: 'Vos y Fran', sets: [6, 6], won: true },
+      bot: { names: 'Nico y Lean', sets: [4, 3], won: false },
     });
-    expect(vm.rival).toMatchObject({
-      group: 'Los del Jueves',
-      title: 'Hay historial.',
-      text: 'Le ganaste 8 de 10 cruces a Nico.',
-      score: '8-2',
-    });
-    expect(vm.activity.map((a) => a.meta)).toEqual([
-      'Los Pibes · hace 6 días',
-      'Los del Jueves · hace 9 días',
+    expect(vm.postcard!.aria).toBe(
+      'Ganaste con Fran. Ganaste: Vos y Fran ganaron a Nico y Lean 6 a 4 y 6 a 3. Los del Jueves, jueves 29 de octubre. Ver partido.',
+    );
+    // El id de la postal se filtra antes de tomar tres.
+    expect(vm.diary.map((d) => [d.matchId, d.title, d.meta])).toEqual([
+      ['m35', 'Ganaste con Bruno.', 'Los Pibes · Dom 25 oct'],
+      ['m34', 'Ganaste con Mati.', 'Los del Jueves · Jue 22 oct'],
+      ['m33', 'Perdiste con Facu.', 'Los Pibes · Dom 18 oct'],
     ]);
-    expect(vm.last?.id).toBe('m36');
-    expect(vm.activity.map((a) => a.matchId)).not.toContain(vm.last?.id);
-    expect(vm.groups.map((g) => [g.badge, g.badgeSub])).toEqual([
-      ['#2', 'de 7'],
-      ['#3', 'de 8'],
+    expect(vm.groups.map((g) => [g.name, g.membersLabel, g.lastDateLabel])).toEqual([
+      ['Los del Jueves', '8 miembros', 'Jue 29 oct'],
+      ['Los Pibes', '10 miembros', 'Dom 25 oct'],
     ]);
+    expect(vm.groupsAction).toBe('Ver todos');
+    // Inicio no repite cifras del perfil.
+    expect(Object.keys(vm)).not.toEqual(expect.arrayContaining(['win', 'streak', 'rival']));
   });
   it('usuario nuevo: sin cifras inventadas', () => {
     const vm = homeVM(ctx('usuario-nuevo'));
-    expect([vm.hasData, vm.win, vm.streak, vm.rival, vm.groups]).toEqual([
-      false,
-      null,
-      null,
-      null,
-      [],
-    ]);
+    expect([vm.hasData, vm.postcard, vm.groups, vm.diary]).toEqual([false, null, [], []]);
   });
-  it('grupo sin partidos: aparece con «—» y «sin partidos»', () => {
-    const g = homeVM(ctx('grupo-sin-partidos')).groups[0];
-    expect([g.name, g.meta, g.badge, g.badgeSub]).toEqual([
+  it('grupo sin partidos: «Sin partidos» y «Gestionar»', () => {
+    const vm = homeVM(makeCtx(martesOnly(), { me: 'tomi', today }));
+    const g = vm.groups[0];
+    expect([g.name, g.membersLabel, g.lastDateLabel, g.aria]).toEqual([
       'Los del Martes',
-      '5 miembros · sin partidos todavía',
-      '—',
-      'sin partidos',
+      '5 miembros',
+      'Sin partidos',
+      'Los del Martes, 5 miembros, sin partidos todavía. Ver resumen.',
+    ]);
+    expect(vm.groupsAction).toBe('Gestionar');
+    expect(vm.postcard).toBeNull();
+  });
+  it('debut ganado, debut perdido y partido de otros', () => {
+    const won = homeVM(withMatch({})).postcard!;
+    expect([won.title, won.tone, won.top.names, won.kicker]).toEqual([
+      'Debut y victoria.',
+      'win',
+      'Vos y Fran',
+      'Los del Martes · Hoy',
+    ]);
+    const lost = homeVM(withMatch({ sets: [[2, 6]], format: 'one', date: '2026-10-30' })).postcard!;
+    expect([lost.title, lost.tone, lost.outcome, lost.top.names, lost.kicker]).toEqual([
+      'Se viene revancha.',
+      'loss',
+      'Perdiste',
+      'Mati y Bruno',
+      'Los del Martes · Ayer',
+    ]);
+    const others = homeVM(withMatch({ teamA: ['caro', 'fran'] }));
+    expect(others.postcard).toBeNull();
+    expect(others.diary.map((d) => d.title)).toEqual(['Ganaron Caro y Fran.']);
+  });
+  it('fecha de otro año: con el año, sin cortar', () => {
+    const c = ctx();
+    expect([c.dayLabel('2026-10-31'), c.dayLabel('2026-10-30'), c.dayLabel('2025-12-20')]).toEqual([
+      'Hoy',
+      'Ayer',
+      'Sáb 20 dic 2025',
     ]);
   });
 });
@@ -81,11 +143,11 @@ describe('Grupo', () => {
       true,
     ]);
     expect(g.provisional.map((r) => [r.name, r.meta, r.left])).toEqual([
-      ['Bruno', 'Todavía no jugó', 'Faltan 5'],
-      ['Caro', 'Todavía no jugó', 'Faltan 5'],
-      ['Fran', 'Todavía no jugó', 'Faltan 5'],
-      ['Mati', 'Todavía no jugó', 'Faltan 5'],
-      ['Tomi', 'Todavía no jugó', 'Faltan 5'],
+      ['Bruno', 'Todavía no jugó', 'Faltan 5 partidos'],
+      ['Caro', 'Todavía no jugó', 'Faltan 5 partidos'],
+      ['Fran', 'Todavía no jugó', 'Faltan 5 partidos'],
+      ['Mati', 'Todavía no jugó', 'Faltan 5 partidos'],
+      ['Tomi', 'Todavía no jugó', 'Faltan 5 partidos'],
     ]);
     expect(g.emptyText).toBe(
       'Ya son 5. Cuando carguen el primer partido aparecen el ranking, las duplas y las rivalidades.',
@@ -95,11 +157,50 @@ describe('Grupo', () => {
   it('Los Pibes: provisorios con invitado y progreso', () => {
     const g = groupVM(ctx(), 'pibes')!;
     expect(g.provisional.map((r) => [r.name, r.guest, r.meta, r.left, r.played])).toEqual([
-      ['Fede', true, '2 partidos · 1 ganado', 'Faltan 3', 2],
-      ['Rama', false, '1 partido · 0 ganados', 'Faltan 4', 1],
+      ['Fede', true, '2 partidos · 1 ganado', 'Faltan 3 partidos', 2],
+      ['Rama', false, '1 partido · 0 ganados', 'Faltan 4 partidos', 1],
     ]);
     expect(g.duos.map((d) => d.meta)).toEqual(['4 juntos · 3 G · 1 P · la del momento']);
     expect(g.more).toBe('+5');
+    expect(g.provisional[0].aria).toBe(
+      'Fede, invitado, 2 de 5 partidos para entrar al ranking. Ver cara a cara.',
+    );
+    expect(g.provisional[0].progressLabel).toBe('2 de 5 partidos');
+  });
+  it('ranking: encabezado del primer puesto y tabla desde el segundo', () => {
+    const g = groupVM(ctx(), 'jueves')!;
+    expect([g.leaderTitle, g.leaderLine]).toEqual(['#1', '#1 · Fran · 11 de 15 · 73%']);
+    expect(g.leaders.map((r) => r.id)).toEqual(['fran']);
+    expect(g.rest[0]).toMatchObject({ pos: '2', me: true });
+    expect(g.rest).toHaveLength(g.ranking.length - 1);
+  });
+  it('empate por el primero: «Puesto compartido» y filas =1', () => {
+    const s = initialState({ scenario: 'grupo-sin-partidos', loading: false });
+    for (let i = 0; i < 5; i++)
+      s.matches.push({
+        id: 'e' + i,
+        groupId: 'martes',
+        date: '2026-10-0' + (i + 1),
+        seq: i,
+        teamA: ['tomi', 'fran'],
+        teamB: ['mati', 'bruno'],
+        format: 'one',
+        sets: [[6, 2]],
+        createdBy: 'tomi',
+        edited: false,
+      });
+    const g = groupVM(makeCtx(s, { me: 'tomi', today }), 'martes')!;
+    expect(g.leaderTitle).toBe('Puesto compartido');
+    expect(g.leaders.map((r) => r.pos)).toEqual(['=1', '=1']);
+    expect(g.rest.map((r) => r.pos)).toEqual(['=3', '=3']);
+    expect(g.emptyText.startsWith('Ya son 5.')).toBe(true);
+  });
+  it('un solo integrante: «Ya estás en el grupo.» y singulares', () => {
+    const s = initialState({ scenario: 'grupo-sin-partidos', loading: false });
+    s.groups = s.groups.map((x) => (x.id === 'martes' ? { ...x, memberIds: ['tomi'] } : x));
+    const g = groupVM(makeCtx(s, { me: 'tomi', today }), 'martes')!;
+    expect(g.emptyText.startsWith('Ya estás en el grupo.')).toBe(true);
+    expect(g.meta).toBe('1 miembro · sin partidos todavía');
   });
   it('sin grupo: null («Todavía no tenés grupos.»)', () => {
     expect(groupVM(ctx('usuario-nuevo'), null)).toBeNull();
@@ -127,7 +228,7 @@ describe('Cara a cara', () => {
       'Muestra chica.',
       '2 cruces. Todavía no hay veredicto.',
       true,
-      'Como dupla: 1 juntos, 1 ganados.',
+      'Como dupla: 1 partido juntos, 1 ganado.',
     ]);
   });
   it('mano a mano (Gonza en Los Pibes) y tarjeta para compartir', () => {
@@ -141,26 +242,85 @@ describe('Cara a cara', () => {
 });
 
 describe('Perfil', () => {
-  it('demo', () => {
-    const vm = profileVM(ctx());
-    expect([vm.scope, vm.since, vm.setsPct]).toEqual([
+  it('demo: tablero completo desde el % global real', () => {
+    const vm = profileVM(ctx(), 'jueves');
+    expect([vm.scope, vm.since, vm.stage]).toEqual([
       'Perfil global · 2 grupos',
-      'En PUNTO desde julio 2026',
-      62,
+      'Desde julio de 2026',
+      'full',
     ]);
-    expect(vm.recent[3]).toMatchObject({
+    expect(vm.bento).toMatchObject({ pct: 64, pj: 22, g: 14, p: 8, best: 5, streak: { n: 3 } });
+    expect(vm.bento!.rank).toMatchObject({
+      groupId: 'jueves',
+      groupName: 'Los del Jueves',
+      label: '#2 de 7',
+      provisional: null,
+    });
+    expect(vm.bento!.rank!.points).toHaveLength(8);
+    expect(vm.breakdown).toMatchObject({ setsPct: 62, recent: null });
+    expect(vm.breakdown!.setsAria).toBe('Sets: 32 ganados, 20 perdidos, 62 por ciento');
+    // Historial completo, no los últimos 5.
+    expect(vm.history).toHaveLength(22);
+    expect(vm.history[3]).toMatchObject({
       won: false,
       title: 'Con Facu vs Bruno y Gonza',
       score: '3-6 4-6',
     });
+    // Rivales por rival y grupo, con su ámbito.
+    expect(vm.rivals.slice(0, 2).map((r) => [r.key, r.meta, r.score])).toEqual([
+      ['nico@jueves', 'Los del Jueves · 10 cruces', '8-2'],
+      ['lean@jueves', 'Los del Jueves · 5 cruces', '4-1'],
+    ]);
+    expect(vm.groups.map((g) => [g.meta, g.badge])).toEqual([
+      ['14 PJ · 9 G · 64%', '#2'],
+      ['8 PJ · 5 G · 63%', '#3'],
+    ]);
   });
   it('usuario nuevo', () => {
     const vm = profileVM(ctx('usuario-nuevo'));
-    expect([vm.hasData, vm.since, vm.scope]).toEqual([
+    expect([vm.hasData, vm.stage, vm.since, vm.scope, vm.bento]).toEqual([
       false,
+      'empty',
       'Todavía sin partidos',
       'Perfil global · 0 grupos',
+      null,
     ]);
+  });
+  it('1 partido: sin anillo, récord ni racha de uno', () => {
+    const vm = profileVM(withMatch({}));
+    expect(vm.stage).toBe('one');
+    expect(vm.one).toMatchObject({
+      title: '1 partido',
+      line: 'Con Fran · Los del Martes',
+      date: 'Hoy',
+    });
+    expect([vm.bento, vm.few, vm.breakdown]).toEqual([null, null, null]);
+    expect(vm.groups[0]).toMatchObject({ meta: '1 partido · 1 ganado', badge: '1/5' });
+  });
+  it('2 a 4 partidos: balance compacto', () => {
+    const s = martesOnly();
+    const add = (id: string, seq: number, aWins: boolean) =>
+      s.matches.push({
+        id,
+        groupId: 'martes',
+        date: '2026-10-2' + seq,
+        seq,
+        teamA: ['tomi', 'fran'],
+        teamB: ['mati', 'bruno'],
+        format: 'one',
+        sets: [aWins ? [6, 2] : [2, 6]],
+        createdBy: 'tomi',
+        edited: false,
+      });
+    add('a', 1, true);
+    add('b', 2, false);
+    add('c', 3, true);
+    expect(profileVM(makeCtx(s, { me: 'tomi', today })).few!.title).toBe('Ganaste 2 de 3.');
+    add('d', 4, true);
+    expect(profileVM(makeCtx(s, { me: 'tomi', today })).few!.title).toBe('2 al hilo.');
+    const lost = martesOnly();
+    lost.matches = s.matches.slice(0, 2).map((m) => ({ ...m, sets: [[2, 6]] }));
+    expect(profileVM(makeCtx(lost, { me: 'tomi', today })).few!.title).toBe('Jugaste 2 partidos.');
   });
 });
 

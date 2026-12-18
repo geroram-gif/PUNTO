@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { fmtShort, h2h, h2hHeadline, sideOf, type GroupId, type PlayerId } from '@/lib/stats';
 
 import type { AvatarVM, Ctx } from '../shared/ctx';
@@ -81,18 +82,21 @@ export function h2hVM(c: Ctx, groupId: GroupId | null, rival: PlayerId | null): 
         ' ' +
         hr.bW +
         ', en ' +
-        hr.total +
-        ' cruces en ' +
+        plural(hr.total, 'cruce', 'cruces') +
+        ' en ' +
         gname
       : meName + ' y ' + rp.name + ' todavía no se cruzaron en ' + gname,
     barAria: meName + ' ' + hr.aPct + ' por ciento, ' + rp.name + ' ' + hr.bPct + ' por ciento',
     together: hr.together.n
-      ? 'Como dupla: ' + hr.together.n + ' juntos, ' + hr.together.w + ' ganados.'
+      ? 'Como dupla: ' +
+        plural(hr.together.n, 'partido juntos', 'partidos juntos') +
+        ', ' +
+        plural(hr.together.w, 'ganado', 'ganados') +
+        '.'
       : 'Nunca jugaron como dupla en este grupo.',
     emptyText: hr.together.n
       ? 'Jugaron ' +
-        hr.together.n +
-        (hr.together.n === 1 ? ' partido' : ' partidos') +
+        plural(hr.together.n, 'partido', 'partidos') +
         ' juntos, como dupla. Cuando estén en lados opuestos, acá aparece el historial.'
       : 'Todavía no compartieron cancha en ' +
         gname +

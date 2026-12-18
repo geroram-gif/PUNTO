@@ -1,10 +1,18 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { palette, protoColors, radius } from '@/theme';
+import { layout, palette, protoColors, radius } from '@/theme';
+import { springs } from '@/theme/motion';
 
-import { Txt } from './ui';
+import { layoutOf, SlidingPill, TICK, Txt, type PillLayout } from './ui';
 
-/** Pestañas internas (segmentado). */
+const PAD = 4;
+const ITEM_HEIGHT = layout.minTouch;
+
+/**
+ * Pestañas internas (segmentado). Una pastilla crema se desliza entre las medidas de cada
+ * pestaña; la etiqueta nueva queda activa desde el toque y suena un TICK al cambiar.
+ */
 export function SectionTabs<K extends string>({
   tabs,
   value,
@@ -16,6 +24,7 @@ export function SectionTabs<K extends string>({
   onChange: (k: K) => void;
   accessibilityLabel: string;
 }) {
+  const [layouts, setLayouts] = useState<Partial<Record<K, PillLayout>>>({});
   return (
     <View
       accessibilityRole="tablist"
@@ -25,9 +34,16 @@ export function SectionTabs<K extends string>({
         gap: 4,
         backgroundColor: palette.navy2,
         borderRadius: radius.chip,
-        padding: 4,
+        padding: PAD,
       }}
     >
+      <SlidingPill
+        target={layouts[value] ?? null}
+        color={palette.cream}
+        height={ITEM_HEIGHT}
+        top={PAD}
+        spring={springs.selector}
+      />
       {tabs.map(([k, label]) => {
         const on = k === value;
         return (
@@ -36,12 +52,20 @@ export function SectionTabs<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={label}
-            onPress={() => onChange(k)}
+            onLayout={(e) => {
+              const next = layoutOf(e);
+              setLayouts((prev) => ({ ...prev, [k]: next }));
+            }}
+            onPress={() => {
+              if (on) return;
+              TICK();
+              onChange(k);
+            }}
             style={{
               flex: 1,
-              height: 44,
+              height: ITEM_HEIGHT,
               borderRadius: radius.chip,
-              backgroundColor: on ? palette.cream : 'transparent',
+              backgroundColor: on && !layouts[k] ? palette.cream : 'transparent',
               alignItems: 'center',
               justifyContent: 'center',
             }}

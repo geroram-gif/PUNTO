@@ -6,46 +6,54 @@ import { palette } from '@/theme';
 import { PlayerAvatar } from './PlayerAvatar';
 import { Txt } from './ui';
 
-/** Hasta 5 avatares superpuestos y «+n». */
+/** Hasta 5 avatares superpuestos y «+n», con borde del color de la superficie. */
 export function MemberStack({
   stack,
   more,
   aria,
+  ring = palette.navy,
+  size = 30,
 }: {
   stack: AvatarVM[];
   more: string | null;
-  aria: string;
+  /** Lectura completa; sin ella el grupo de avatares no se expone (lo narra el padre). */
+  aria?: string;
+  /** Color de la superficie (borde que separa los avatares). */
+  ring?: string;
+  size?: number;
 }) {
+  const onDark = ring === palette.navy || ring === palette.navy2;
   return (
     <View
-      accessible
-      accessibilityRole="image"
+      accessible={!!aria}
+      accessibilityRole={aria ? 'image' : undefined}
       accessibilityLabel={aria}
+      importantForAccessibility={aria ? 'yes' : 'no-hide-descendants'}
       style={{ flexDirection: 'row', alignItems: 'center' }}
     >
       {stack.map((a, i) => (
         <PlayerAvatar
           key={i}
           av={a}
-          size={30}
-          fontSize={10}
-          ring={palette.navy}
-          style={{ marginRight: -10 }}
+          size={size}
+          fontSize={Math.round(size / 3)}
+          ring={ring}
+          style={{ marginRight: -Math.round(size / 3) }}
         />
       ))}
       {more ? (
-        <View style={{ borderRadius: 17, borderWidth: 2, borderColor: palette.navy }}>
+        <View style={{ borderRadius: size / 2 + 2, borderWidth: 2, borderColor: ring }}>
           <View
             style={{
-              width: 30,
-              height: 30,
-              borderRadius: 15,
-              backgroundColor: palette.navyLine,
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: onDark ? palette.navyLine : palette.cream2,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Txt w={700} s={11} c={palette.cream}>
+            <Txt w={700} s={Math.round(size / 2.7)} c={onDark ? palette.cream : palette.navy}>
               {more}
             </Txt>
           </View>
