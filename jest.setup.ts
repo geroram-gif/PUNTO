@@ -44,7 +44,15 @@ jest.mock('react-native-reanimated', () => {
     Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
     useReducedMotion: () => true,
     useSharedValue: <T>(v: T) => {
-      const ref = jest.requireActual('react').useRef({ value: v });
+      const ref = jest.requireActual('react').useRef({
+        value: v,
+        get() {
+          return this.value;
+        },
+        set(x: unknown) {
+          this.value = (typeof x === 'function' ? x(this.value) : x) as T;
+        },
+      });
       return ref.current;
     },
     useAnimatedStyle: (f: () => object) => f(),

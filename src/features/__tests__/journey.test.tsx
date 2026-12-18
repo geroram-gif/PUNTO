@@ -8,14 +8,28 @@ const APP_DIR = './app';
 const press = (name: string | RegExp, role: 'button' | 'tab' | 'radio' = 'button') =>
   fireEvent.press(screen.getByRole(role, { name }));
 
-async function registerTomiFranVsNicoLean({ set1 = true } = {}) {
+/** Paso 2: arma Tomi y Fran contra Nico y Lean y pasa al resultado. */
+async function pickTomiFranVsNicoLean() {
   for (const n of ['Tomás González', 'Francisco Pérez', 'Nicolás Ruiz', 'Leandro Sosa'])
     await press(n);
+  expect(screen.getByText('4 de 4')).toBeVisible();
+  await press('Seguir al resultado');
+  expect(screen.getByText('Paso 3 de 3')).toBeVisible();
+}
+
+/** Paso 3: carga los sets que falten y abre la revisión. */
+async function scoreAndReview({ set1 = true } = {}) {
   if (set1) for (let i = 0; i < 6; i++) await press('Sumar un game a Tomi y Fran en Set 1');
   for (let i = 0; i < 6; i++) await press('Sumar un game a Tomi y Fran en Set 2');
-  expect(screen.getByText('Todo listo. Ganan Tomi y Fran.')).toBeVisible();
+  expect(screen.getByText('Ganan Tomi y Fran.')).toBeVisible();
   await press('Revisar partido');
   expect(screen.getByText('¿Está todo bien?')).toBeVisible();
+}
+
+async function registerTomiFranVsNicoLean() {
+  await press('Elegir jugadores');
+  await pickTomiFranVsNicoLean();
+  await scoreAndReview();
 }
 
 afterEach(() => {
@@ -44,27 +58,28 @@ describe('recorrido completo', () => {
     await press('Partido: registrar un partido en Los del Jueves');
     expect(screen).toHavePathname('/match/new');
     expect(screen.getByRole('radio', { name: 'Los del Jueves' })).toBeChecked();
-    expect(
-      screen.getByText('Para seguir: faltan 4 jugadores, falta el set 1, falta el set 2.'),
-    ).toBeVisible();
+    expect(screen.getByText('Paso 1 de 3')).toBeVisible();
+    await press('Elegir jugadores');
+    expect(screen.getByText('Paso 2 de 3')).toBeVisible();
 
-    // Jugador repetido: aviso, no se suma dos veces
+    // Jugador repetido: aviso, no se suma dos veces; se saca tocando su plaza
     await press('Tomás González');
-    await press('Tomás González, ya está en Pareja A');
+    await press('Tomás González, pareja A');
     expect(
-      screen.getByText(/Tomi ya está en la Pareja A\. Un jugador no puede estar dos veces/),
+      screen.getByText('Tomi ya está en la pareja A. Para quitarlo, tocá su plaza en la cancha.'),
     ).toBeVisible();
-    await press('Tomás González, en Pareja A. Tocá para sacarlo.');
+    await press('Tomás González, pareja A, quitar de la cancha');
+    expect(screen.getByRole('button', { name: 'Tomás González' })).toBeVisible();
 
-    await registerTomiFranVsNicoLean();
+    await pickTomiFranVsNicoLean();
+    await scoreAndReview();
     await press('Confirmar y guardar');
     await waitFor(() => expect(screen).toHavePathname('/result/n1'), { timeout: 3000 });
 
-    // Resultado: racha, % global y cara a cara recalculados
-    await waitFor(() => expect(screen.getByText('Partido cargado.')).toBeVisible());
-    expect(screen.getByText('Tomi y Fran')).toBeVisible();
+    // Resultado: un solo titular con la racha y el cara a cara recalculado
+    await waitFor(() => expect(screen.getByText('4 al hilo.')).toBeVisible());
     expect(screen.getByText('Sumaste 4 victorias seguidas.')).toBeVisible();
-    expect(screen.getByText('Tu % global: 64% → 65% · 23 partidos')).toBeVisible();
+    expect(screen.getByLabelText(/^Tomi y Fran ganaron 6 a 0, 6 a 0/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cara a cara con Nico · 9-2' })).toBeVisible();
 
     // Resultado → Grupo actualizado
@@ -87,11 +102,14 @@ describe('recorrido completo', () => {
     await press('Resumen', 'tab');
     await press(/^La rivalidad del grupo\. Tomi vs Nico · 11 cruces directos/);
     expect(screen).toHavePathname('/groups/h2h');
-    expect(screen.getByText('9-2')).toBeVisible();
+    expect(screen.getByLabelText('Tomi 9, Nico 2')).toBeVisible();
     expect(screen.getByText('Tomi ganó 9 de los 11 cruces.')).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Grupos' })).toBeSelected();
+    // Pantalla inmersiva: sin barra inferior
+    expect(screen.queryByRole('tab', { name: 'Grupos' })).toBeNull();
 
-    // Cara a cara → Perfil
+    // Cara a cara → Grupo → Perfil
+    await press('Volver');
+    expect(screen).toHavePathname('/groups');
     await press('Perfil', 'tab');
     expect(screen).toHavePathname('/profile');
     expect(screen.getByText('65%')).toBeVisible();
@@ -146,9 +164,12 @@ describe('recorrido completo', () => {
     await press('Corregir');
     expect(screen).toHavePathname('/match/new');
     expect(screen.getByText('Corregir partido')).toBeVisible();
-    for (let i = 0; i < 3; i++) await press('Restar un game a Tomi y Bruno en Súper');
-    for (let i = 0; i < 3; i++) await press('Sumar un game a Gonza y Facu en Súper');
-    expect(screen.getByText('Todo listo. Ganan Gonza y Facu.')).toBeVisible();
+    // El borrador llega completo: se avanza directo al resultado
+    await press('Elegir jugadores');
+    await press('Seguir al resultado');
+    for (let i = 0; i < 3; i++) await press('Restar un punto a Tomi y Bruno en Súper');
+    for (let i = 0; i < 3; i++) await press('Sumar un punto a Gonza y Facu en Súper');
+    expect(screen.getByText('Ganan Gonza y Facu.')).toBeVisible();
     await press('Revisar partido');
     await press('Guardar corrección');
     await waitFor(() => expect(screen).toHavePathname('/'), { timeout: 3000 });
@@ -161,17 +182,17 @@ describe('recorrido completo', () => {
   it('resultado inválido no deja revisar y el error de red conserva lo cargado', async () => {
     process.env.EXPO_PUBLIC_DEMO_ERROR_DE_RED = '1';
     await renderRouter(APP_DIR, { initialUrl: '/match/new?group=jueves' });
-    for (let i = 0; i < 6; i++) await press('Sumar un game a Pareja A en Set 1');
-    await press('Sumar un game a Pareja B en Set 1');
-    await press('Sumar un game a Pareja B en Set 1');
-    await press('Sumar un game a Pareja B en Set 1');
-    await press('Sumar un game a Pareja B en Set 1');
-    await press('Sumar un game a Pareja B en Set 1');
-    expect(screen.getByText(/6-5 no cierra un set\. Valen 6-0 a 6-4, 7-5 o 7-6\./)).toBeVisible();
+    await press('Elegir jugadores');
+    await pickTomiFranVsNicoLean();
+    for (let i = 0; i < 6; i++) await press('Sumar un game a Tomi y Fran en Set 1');
+    for (let i = 0; i < 5; i++) await press('Sumar un game a Nico y Lean en Set 1');
+    expect(
+      screen.getAllByText(/6-5 no cierra un set\. Valen 6-0 a 6-4, 7-5 o 7-6\./)[0],
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Revisar partido' })).toBeDisabled();
-    for (let i = 0; i < 5; i++) await press('Restar un game a Pareja B en Set 1');
+    for (let i = 0; i < 5; i++) await press('Restar un game a Nico y Lean en Set 1');
 
-    await registerTomiFranVsNicoLean({ set1: false });
+    await scoreAndReview({ set1: false });
     await press('Confirmar y guardar');
     await waitFor(() => expect(screen.getByText('No se pudo guardar.')).toBeVisible(), {
       timeout: 3000,
@@ -183,7 +204,8 @@ describe('recorrido completo', () => {
 
   it('sumar un invitado lo agrega al grupo y a la pareja', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/match/new?group=jueves' });
-    await press('Invitado');
+    await press('Elegir jugadores');
+    await press('Sumar invitado al grupo');
     await press('Sumar invitado');
     expect(screen.getByText('Escribí un nombre.')).toBeVisible();
     await fireEvent.changeText(screen.getByLabelText('Nombre del invitado'), 'Fran');
@@ -193,11 +215,9 @@ describe('recorrido completo', () => {
     await press('Sumar invitado');
     expect(screen.getByText('Lucho se sumó a Los del Jueves como invitado.')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Lucho, en Pareja A. Tocá para sacarlo.' }),
+      screen.getByRole('button', { name: 'Lucho, pareja A, quitar de la cancha' }),
     ).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Lucho, invitado, ya está en Pareja A' }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Lucho, invitado, pareja A' })).toBeVisible();
   });
 
   it('el detalle de un partido ajeno no deja corregir', async () => {

@@ -21,7 +21,9 @@ export type IconName =
   | 'lock'
   | 'settings'
   | 'invite'
-  | 'arrowDown';
+  | 'arrowDown'
+  | 'swap'
+  | 'down';
 
 export function Icon({
   name,
@@ -77,6 +79,8 @@ export function Icon({
         </>
       )}
       {name === 'arrowDown' && <Path d="M12 5v14M6 13l6 6 6-6" {...p} />}
+      {name === 'swap' && <Path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" {...p} />}
+      {name === 'down' && <Path d="M6 9.5l6 6 6-6" {...p} />}
     </Svg>
   );
 }

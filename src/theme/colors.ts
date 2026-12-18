@@ -82,4 +82,13 @@ export const protoColors = {
   creamRule: '#F1E8DA',
   /** Fondo detrás de las hojas modales (navy al 60%). */
   backdrop: 'rgba(25,40,59,0.6)',
+  /** Celda del selector con alguien de la pareja A / B (lime / lilac al 27%). */
+  limeTint: 'rgba(220,235,130,0.27)',
+  lilacTint: 'rgba(185,166,242,0.27)',
+  /** Borde fino navy al 33% (celdas libres del selector, atajos). */
+  navyHairline: 'rgba(25,40,59,0.33)',
+  /** Riel de la barra de progreso del registro (navy al 13%). */
+  navyTrack: 'rgba(25,40,59,0.13)',
+  /** Línea base del gráfico de cruces sobre navy (crema al 34%). */
+  creamBaseline: 'rgba(255,248,237,0.34)',
 } as const;

@@ -32,9 +32,10 @@ describe('AppTabBar', () => {
     expect(screen).toHavePathname('/profile');
   });
 
-  it('el cara a cara vive dentro de Grupos y deja esa pestaña activa', async () => {
+  it('el cara a cara vive dentro de Grupos como pantalla inmersiva, sin barra', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/groups/h2h?rival=nico&group=jueves' });
     expect(screen).toHavePathname('/groups/h2h');
-    expect(screen.getByRole('tab', { name: 'Grupos' })).toBeSelected();
+    expect(screen.queryByRole('tab', { name: 'Grupos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Partido: registrar un partido' })).toBeNull();
   });
 });

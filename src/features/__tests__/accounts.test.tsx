@@ -202,9 +202,10 @@ describe('usuario nuevo', () => {
     // 6. Primer partido con tres invitados.
     await press(/^Partido: registrar un partido en Los del Jueves/);
     await see('Nuevo partido');
+    await press('Elegir jugadores');
     await press('Nicolás Ruiz');
     for (const g of ['Fran', 'Lean', 'Mati']) {
-      await press('Invitado');
+      await press('Sumar invitado al grupo');
       await type('Nombre del invitado', g);
       await press('Sumar invitado');
       await screen.findByRole(
@@ -214,20 +215,20 @@ describe('usuario nuevo', () => {
       );
     }
     expect(
-      screen.getByRole('button', { name: 'Fran, en Pareja A. Tocá para sacarlo.' }),
+      screen.getByRole('button', { name: 'Fran, pareja A, quitar de la cancha' }),
     ).toBeVisible();
+    await press('Seguir al resultado');
     for (let i = 0; i < 6; i++) await press('Sumar un game a Nico y Fran en Set 1');
     for (let i = 0; i < 4; i++) await press('Sumar un game a Lean y Mati en Set 1');
     for (let i = 0; i < 6; i++) await press('Sumar un game a Nico y Fran en Set 2');
     for (let i = 0; i < 3; i++) await press('Sumar un game a Lean y Mati en Set 2');
-    await see('Todo listo. Ganan Nico y Fran.');
+    await see('Ganan Nico y Fran.');
     await press('Revisar partido');
     await press('Confirmar y guardar');
 
     // 7. Resultado con las cifras del servidor.
-    await see('Partido cargado.');
-    await see('Nico y Fran');
-    await see('Tu % global: 0% → 100% · 1 partido');
+    await see('Debut y victoria.');
+    expect(screen.getByLabelText(/^Nico y Fran ganaron 6 a 4, 6 a 3/)).toBeVisible();
     await press('Ver el grupo');
     await see('4 miembros · 1 partido');
     await press('Perfil', 'tab');

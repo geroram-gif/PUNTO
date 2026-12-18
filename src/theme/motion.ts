@@ -43,7 +43,26 @@ export const springs = {
   sheet: S(27, 315, 0.92),
   /** Nuevo segmento del progreso provisorio. */
   provisional: S(19, 330, 0.7),
+  /** Cifra del marcador al sumar o restar (±8 pt y 1.16 → 1). */
+  digit: S(15, 440, 0.58),
+  /** Avatar que aterriza en su plaza (.86 → 1.12 → 1). */
+  landing: S(14, 380, 0.62),
+  /** Fila del desempate que se inserta desde +14. */
+  /** Póster del resultado recién guardado. */
+  poster: S(18, 235, 0.85),
+  /** Marcador del póster. */
+  score: S(14, 260, 0.72),
+  /** Pelota que vuelve a reposo después del rebote. */
+  ballSettle: S(13, 355, 0.55),
+  /** Corona que cae sobre el #1. */
+  crown: S(13, 250, 0.68),
 } as const;
+
+/** Paso siguiente / volver del registro: resorte sin rebote de los builders de deslizamiento. */
+export const stepSpring = { damping: 29, stiffness: 320, mass: 0.86 } as const;
+
+/** Fila del desempate (builder de entrada): S(20, 280, .8) desde +14. */
+export const insertSpring = { damping: 20, stiffness: 280, mass: 0.8, fromY: 14 } as const;
 
 export const timings = {
   tabIconUp: 100,
@@ -53,6 +72,27 @@ export const timings = {
   counterStreak: 410,
   counterDelay: 95,
   sparkline: 640,
+  /** Barra de progreso del registro (paso / 3). */
+  stepProgress: 310,
+  /** Vuelo del avatar desde el selector hasta la plaza. */
+  flight: 295,
+  /** Altura del arco del vuelo (pt). */
+  flightArc: 32,
+  /** Quitar a alguien de la cancha (escala 1 → .82). */
+  slotRemove: 115,
+  /** Remarcar el contorno de un duplicado. */
+  duplicateFlash: 240,
+  /** Ocultar la fila del desempate. */
+  rowHide: 180,
+  /** Barras del gráfico de cruces. */
+  bars: 390,
+  /** Coreografía del resultado recién guardado (demoras y tramos). */
+  scoreDelay: 110,
+  ballDelay: 215,
+  ballDrop: 185,
+  ballBounce: 130,
+  footerDelay: 480,
+  footer: 250,
 } as const;
 
 /** Escala al presionar: botón y tarjeta (la caja táctil no se mueve). */

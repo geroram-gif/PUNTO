@@ -14,12 +14,15 @@ export default function TabsLayout() {
   const onGroup = pathname === '/groups';
   const g = onGroup ? c.gById(state.groupId) : undefined;
   const label = 'Partido: registrar un partido' + (g ? ' en ' + c.gname(g) : '');
+  // El cara a cara es un póster inmersivo: sin barra inferior mientras está enfocado. Al volver
+  // (a Inicio, Perfil, el grupo o el resultado) la barra reaparece sola.
+  const immersive = pathname.startsWith('/groups/h2h');
 
   return (
     <Tabs
       backBehavior="history"
       tabBar={(props) =>
-        state.loading ? null : (
+        state.loading || immersive ? null : (
           <AppTabBar
             {...props}
             registerAccessibilityLabel={label}

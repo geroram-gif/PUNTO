@@ -11,10 +11,18 @@ import {
   bumpScore,
   clearSlot,
   draftFromMatch,
+  groupChangeLosesData,
   guestError,
+  invertSet,
+  isDirty,
+  pickOutcome,
   pickPlayer,
+  playersReady,
   registerVM,
   selectDate,
+  selectGroup,
+  setFormat,
+  setScore,
 } from '../register/vm';
 import { resultVM } from '../result/vm';
 import { makeCtx } from '../shared/ctx';
@@ -215,10 +223,12 @@ describe('Grupo', () => {
 describe('Cara a cara', () => {
   it('sin cruces (Fede en Los Pibes)', () => {
     const vm = h2hVM(ctx(), 'pibes', 'fede')!;
-    expect([vm.hasHistory, vm.rvGuest, vm.emptyText]).toEqual([
+    expect([vm.hasHistory, vm.rvGuest, vm.emptyText, vm.chart, vm.meetings]).toEqual([
       false,
       true,
       'Todavía no compartieron cancha en Los Pibes. Cuando jueguen en lados opuestos, acá aparece el historial.',
+      [],
+      [],
     ]);
   });
   it('muestra chica (Pipo)', () => {
@@ -230,11 +240,57 @@ describe('Cara a cara', () => {
       true,
       'Como dupla: 1 partido juntos, 1 ganado.',
     ]);
+    expect([vm.allLabel, vm.allTitle, vm.totalWord]).toEqual([
+      'Ver los 2 cruces',
+      'Los 2 cruces',
+      'partidos',
+    ]);
   });
   it('mano a mano (Gonza en Los Pibes) y tarjeta para compartir', () => {
     const vm = h2hVM(ctx(), 'pibes', 'gonza')!;
     expect([vm.score, vm.title]).toEqual(['3-2', 'Mano a mano.']);
     expect(vm.share.text).toBe('Tomi vs Gonza: 3-2 en Los Pibes. Mano a mano. PUNTO.');
+  });
+  it('gráfico: últimos 5 cruces del más viejo al más nuevo, sets desde mi lado', () => {
+    const c = ctx();
+    const vm = h2hVM(c, 'jueves', 'nico')!;
+    expect(vm.total).toBeGreaterThan(5);
+    expect(vm.chart).toHaveLength(5);
+    // La lista completa va del más reciente al más antiguo; el gráfico la da vuelta.
+    expect(vm.chart.map((b) => b.matchId)).toEqual(
+      vm.meetings
+        .slice(0, 5)
+        .map((m) => m.matchId)
+        .reverse(),
+    );
+    expect(vm.meetings).toHaveLength(vm.total);
+    for (const b of vm.chart) {
+      expect(b.label).toBe(b.mine + '-' + b.theirs);
+      expect(b.mine > b.theirs).toBe(b.meWon);
+      expect(Math.max(b.mine, b.theirs)).toBeLessThanOrEqual(2);
+      expect(b.date).toMatch(/^\d{1,2} [a-z]{3}$/);
+    }
+    expect(vm.chartAria).toMatch(
+      /^Sets de Tomi y Nico en los últimos 5 cruces, del más antiguo al más reciente\. /,
+    );
+    expect(vm.rivalLabel).toBe('Cambiar de rival. Actual, Nico');
+    expect(vm.groupLabel).toBe('Cambiar de grupo. Actual, Los del Jueves');
+  });
+  it('un rival ajeno al grupo se descarta y se toma el primero disponible', () => {
+    const vm = h2hVM(ctx(), 'pibes', 'nico')!;
+    expect(vm.rivalId).not.toBe('nico');
+    expect(vm.rivals.some((r) => r.id === vm.rivalId)).toBe(true);
+  });
+  it('único integrante: «Todavía no hay rivales en este grupo.» sin llamar al motor', () => {
+    const s = martesOnly();
+    s.groups = s.groups.map((g) => ({ ...g, memberIds: ['tomi'] }));
+    const vm = h2hVM(makeCtx(s, { me: 'tomi', today }), 'martes', null)!;
+    expect([vm.noRivals, vm.rivalId, vm.title, vm.total]).toEqual([
+      true,
+      null,
+      'Todavía no hay rivales en este grupo.',
+      0,
+    ]);
   });
   it('sin grupos: null («Sin rivales todavía.»)', () => {
     expect(h2hVM(ctx('usuario-nuevo'), null, 'nico')).toBeNull();
@@ -326,27 +382,92 @@ describe('Perfil', () => {
 
 describe('Registrar', () => {
   const c = ctx();
-  it('borrador vacío: pide jugadores y sets', () => {
-    const vm = registerVM(c, blankDraft('jueves', today), false)!;
-    expect([vm.title, vm.countLabel, vm.ok, vm.helper]).toEqual([
-      'Nuevo partido',
-      '0 de 4',
-      false,
-      'Para seguir: faltan 4 jugadores, falta el set 1, falta el set 2.',
-    ]);
-    expect(vm.thirdHint).toBe('Si quedan 1 a 1 en sets, aparece el tercero.');
-    expect(vm.slotsA.map((s) => s.text)).toEqual(['Elegí abajo', 'Jugador 2']);
-  });
-  it('lleno: «Ya están los 4.»; repetido: aviso', () => {
+  const full = () => {
     let d = blankDraft('jueves', today);
     for (const p of ['tomi', 'fran', 'nico', 'lean']) d = pickPlayer(c, d, p);
-    expect(pickPlayer(c, d, 'mati').notice).toBe('Ya están los 4. Tocá un lugar para liberarlo.');
+    return d;
+  };
+  it('borrador vacío: pide jugadores y el primer set, sin placas falsas', () => {
+    const vm = registerVM(c, blankDraft('jueves', today), false)!;
+    expect([vm.title, vm.context, vm.countLabel, vm.courtMessage, vm.ok, vm.playersOk]).toEqual([
+      'Nuevo partido',
+      'Los del Jueves · Hoy',
+      '0 de 4',
+      'Faltan 4 jugadores.',
+      false,
+      false,
+    ]);
+    expect([vm.scoreHint, vm.scoreHintKind]).toEqual(['Completá el primer set.', 'todo']);
+    expect(vm.slots.map((s) => s.text)).toEqual(['Elegí abajo', '', '', '']);
+    expect(vm.slots.map((s) => s.isNext)).toEqual([true, false, false, false]);
+    // Nadie libre recibe «A» por tener índice −1.
+    expect(vm.picker.every((p) => p.tag === '' && p.team === null)).toBe(true);
+  });
+  it('placas A y B según la plaza; mensaje local «Falta 1 jugador.» y «4 de 4»', () => {
+    let d = blankDraft('jueves', today);
+    for (const p of ['tomi', 'fran', 'nico']) d = pickPlayer(c, d, p);
+    let vm = registerVM(c, d, false)!;
+    const tag = (id: string) => vm.picker.find((p) => p.id === id)!.tag;
+    expect([tag('tomi'), tag('fran'), tag('nico'), tag('lean')]).toEqual(['A', 'A', 'B', '']);
+    expect(vm.courtMessage).toBe('Falta 1 jugador.');
+    expect(vm.picker.find((p) => p.id === 'nico')!.aria).toBe('Nicolás Ruiz, pareja B');
+    expect(vm.slots[2].aria).toBe('Nicolás Ruiz, pareja B, quitar de la cancha');
+    expect(vm.slots[3].aria).toBe('Próxima plaza, pareja B. Elegí abajo.');
+    vm = registerVM(c, pickPlayer(c, d, 'lean'), false)!;
+    expect([vm.courtMessage, vm.playersOk]).toEqual(['4 de 4', true]);
+  });
+  it('lleno: pide liberar una plaza; repetido: dice en qué pareja está y cómo quitarlo', () => {
+    const d = full();
+    expect(pickOutcome(d, 'mati')).toBe('full');
+    expect(pickOutcome(d, 'nico')).toBe('duplicate');
+    expect(pickPlayer(c, d, 'mati').notice).toBe('Ya están los 4. Tocá una plaza para liberarla.');
     expect(pickPlayer(c, d, 'nico').notice).toBe(
-      'Nico ya está en la Pareja B. Un jugador no puede estar dos veces: tocá su lugar para cambiarlo.',
+      'Nico ya está en la pareja B. Para quitarlo, tocá su plaza en la cancha.',
     );
     expect(clearSlot(d, 1).slots).toEqual(['tomi', null, 'nico', 'lean']);
+    expect(playersReady(clearSlot(d, 1))).toBe(false);
   });
-  it('súper tie-break: tope 25, tercera fila «Súper»', () => {
+  it('marcador: sin cambio en los topes, atajos, invertir y una sola indicación', () => {
+    let d = full();
+    expect(bumpScore(d, 0, 0, -1)).toBe(d);
+    d = setScore(d, 0, 6, 4);
+    expect(setScore(d, 0, 6, 4)).toBe(d);
+    let vm = registerVM(c, d, false)!;
+    expect(vm.scoreHint).toBe('Completá el segundo set.');
+    expect(vm.setRows[0].shortcuts.map((s) => s.label)).toEqual(['6-4', '6-3', '7-5', '7-6']);
+    expect(vm.setRows[0].shortcuts[0].aria).toBe('Poner 6 a 4 para Tomi y Fran en Set 1');
+    d = invertSet(setScore(d, 1, 6, 3), 1);
+    vm = registerVM(c, d, false)!;
+    expect(d.sets[1]).toEqual([3, 6]);
+    expect([vm.setRows.length, vm.scoreHint]).toEqual([3, 'Completá el tercer set.']);
+    d = setScore(d, 2, 6, 5);
+    vm = registerVM(c, d, false)!;
+    expect([vm.scoreHint, vm.scoreHintKind]).toEqual([
+      '6-5 no cierra un set. Valen 6-0 a 6-4, 7-5 o 7-6.',
+      'error',
+    ]);
+    vm = registerVM(c, setScore(d, 2, 4, 6), false)!;
+    expect([vm.ok, vm.scoreHint, vm.scoreHintKind]).toEqual([true, 'Ganan Nico y Lean.', 'ok']);
+    for (let i = 0; i < 7; i++) d = bumpScore(d, 0, 0, 1);
+    expect(bumpScore(d, 0, 0, 1)).toBe(d);
+  });
+  it('cambiar de formato limpia el tercero incompatible', () => {
+    let d = setScore(setScore(setScore(full(), 0, 6, 4), 1, 3, 6), 2, 7, 5);
+    d = setFormat(d, 'st');
+    expect(d.sets).toEqual([
+      [6, 4],
+      [3, 6],
+      [0, 0],
+    ]);
+    const vm = registerVM(c, d, false)!;
+    expect([vm.setRows[2].label, vm.setRows[2].shortcuts, vm.scoreHint]).toEqual([
+      'Súper',
+      [],
+      'Completá el súper tie-break.',
+    ]);
+    expect(setFormat(d, 'st')).toBe(d);
+  });
+  it('súper tie-break: tope 25, anuncia puntos', () => {
     let d: Draft = {
       ...blankDraft('jueves', today),
       format: 'st',
@@ -360,12 +481,34 @@ describe('Registrar', () => {
     const vm = registerVM(c, d, false)!;
     expect(vm.setRows.map((r) => r.label)).toEqual(['Set 1', 'Set 2', 'Súper']);
     expect(vm.setRows[2].a).toBe(25);
+    expect(vm.setRows[2].ariaIncA).toBe('Sumar un punto a Pareja A en Súper');
     expect(vm.setRows[2].err).toBe(
       '25-0 no cierra el súper tie-break. Se gana llegando a 10 con 2 de diferencia.',
     );
   });
+  it('cambiar de grupo borra parejas, resultado, avisos e invitado, no la fecha', () => {
+    const d0 = { ...setScore(full(), 0, 6, 4), guestName: 'Lu', addingGuest: true };
+    const dated = selectDate(d0, 'ayer', today);
+    expect(groupChangeLosesData(dated)).toBe(true);
+    expect(groupChangeLosesData(blankDraft('jueves', today))).toBe(false);
+    const d = selectGroup(dated, 'pibes', false);
+    expect([d.groupId, d.slots, d.sets[0], d.guestName, d.addingGuest, d.date]).toEqual([
+      'pibes',
+      [null, null, null, null],
+      [0, 0],
+      '',
+      false,
+      '2026-10-30',
+    ]);
+    expect(selectGroup(dated, 'pibes', true)).toBe(dated);
+    expect(isDirty(d, blankDraft('pibes', today))).toBe(true);
+    expect(isDirty(blankDraft('pibes', today), blankDraft('pibes', today))).toBe(false);
+  });
   it('fechas e invitados', () => {
     expect(selectDate(blankDraft('jueves', today), 'ayer', today).date).toBe('2026-10-30');
+    expect(
+      registerVM(c, selectDate(blankDraft('jueves', today), 'ayer', today), false)!.context,
+    ).toBe('Los del Jueves · Ayer');
     expect(guestError(c, 'jueves', ' ')).toBe('Escribí un nombre.');
     expect(guestError(c, 'jueves', 'pipo')).toBe('Ya hay alguien con ese nombre en el grupo.');
     expect(guestError(c, 'jueves', 'Lucho')).toBe('');
@@ -382,53 +525,120 @@ describe('Registrar', () => {
 });
 
 describe('Resultado', () => {
-  it('derrota: se corta la racha y baja el %', () => {
+  const demoWith = (m: Partial<Match>) => {
     const s = initialState({ scenario: 'demo', loading: false });
     s.matches.push({
       id: 'n1',
       groupId: 'jueves',
       date: today,
       seq: 99,
-      teamA: ['nico', 'lean'],
-      teamB: ['tomi', 'fran'],
+      teamA: ['tomi', 'fran'],
+      teamB: ['nico', 'lean'],
       format: 'one',
       sets: [[6, 2]],
       createdBy: 'tomi',
       edited: false,
+      ...m,
     });
-    const vm = resultVM(makeCtx(s, { me: 'tomi', today }), 'n1')!;
-    expect([vm.meta, vm.winnerNames, vm.loserNames, vm.sets, vm.scoreSize]).toEqual([
-      'Los del Jueves · Hoy',
+    return resultVM(makeCtx(s, { me: 'tomi', today }), 'n1')!;
+  };
+  it('derrota: revancha, sin corona ni cargada', () => {
+    const vm = demoWith({ teamA: ['nico', 'lean'], teamB: ['tomi', 'fran'] });
+    expect([vm.groupName, vm.dateLabel, vm.winnerNames, vm.loserNames, vm.sets]).toEqual([
+      'Los del Jueves',
+      'Hoy',
       'Nico y Lean',
       'Tomi y Fran',
       ['6-2'],
-      104,
     ]);
-    expect([vm.title, vm.text, vm.lines]).toEqual([
-      'Se cortó la racha.',
-      'Venías de 3 al hilo. Se viene revancha.',
-      ['Tu % global: 64% → 61% · 23 partidos'],
+    expect([vm.scoreRows, vm.scoreSize]).toEqual([[['6-2']], 94]);
+    expect([vm.outcome, vm.headline, vm.detail, vm.art, vm.streak]).toEqual([
+      'loss',
+      'Se viene revancha.',
+      'Venías de 3 al hilo. La próxima es tuya.',
+      'ball',
+      0,
     ]);
     expect(vm.h2h!.label).toBe('Cara a cara con Nico · 8-3');
   });
-  it('partido sin Tomi', () => {
-    const s = initialState({ scenario: 'demo', loading: false });
-    s.matches.push({
-      id: 'n1',
-      groupId: 'jueves',
+  it('racha real: «4 al hilo.» con pelotas', () => {
+    const vm = demoWith({});
+    expect([vm.outcome, vm.headline, vm.detail, vm.art, vm.streak]).toEqual([
+      'win',
+      '4 al hilo.',
+      'Sumaste 4 victorias seguidas.',
+      'balls',
+      4,
+    ]);
+  });
+  it('si ganó B se invierte cada set; un súper de dos cifras pasa a dos filas', () => {
+    const vm = demoWith({
+      teamA: ['nico', 'lean'],
+      teamB: ['tomi', 'fran'],
+      format: 'st',
+      sets: [
+        [6, 4],
+        [3, 6],
+        [10, 12],
+      ],
+    });
+    expect(vm.sets).toEqual(['4-6', '6-3', '12-10']);
+    expect([vm.scoreRows, vm.scoreSize]).toEqual([[['4-6', '6-3'], ['12-10']], 52]);
+    expect(vm.scoreAria).toBe('Tomi y Fran ganaron 4 a 6, 6 a 3, 12 a 10');
+  });
+  it('partido atrasado: sin la racha de hoy, solo el resultado', () => {
+    const vm = demoWith({ date: '2026-09-01' });
+    expect([vm.backdated, vm.headline, vm.art, vm.streak]).toEqual([
+      true,
+      'Ganaron Tomi y Fran.',
+      'ball',
+      0,
+    ]);
+    expect(vm.detail).toBe('Partido del Mar 1 sep. Las cifras ya se recalcularon.');
+  });
+  it('debut y victoria', () => {
+    const vm = resultVM(withMatch({}), 'n1')!;
+    expect([vm.headline, vm.detail, vm.art, vm.scoreSize]).toEqual([
+      'Debut y victoria.',
+      'Ganaste tu primer partido.',
+      'ball',
+      40,
+    ]);
+  });
+  it('«Arriba de todos.» al quedar #1 sin empate', () => {
+    const s = martesOnly();
+    const add = (id: string, teamA: [string, string], teamB: [string, string], seq: number) =>
+      s.matches.push({
+        id,
+        groupId: 'martes',
+        date: today,
+        seq,
+        teamA,
+        teamB,
+        format: 'one',
+        sets: [[6, 2]],
+        createdBy: 'tomi',
+        edited: false,
+      });
+    for (let i = 0; i < 5; i++) add('p' + i, ['tomi', 'fran'], ['mati', 'bruno'], i + 1);
+    add('n1', ['tomi', 'mati'], ['fran', 'bruno'], 10);
+    const vm = resultVM(makeCtx(s, { me: 'tomi', today }), 'n1')!;
+    expect([vm.headline, vm.detail, vm.art]).toEqual([
+      'Arriba de todos.',
+      'Quedaste #1 en Los del Martes.',
+      'crown',
+    ]);
+  });
+  it('partido sin Tomi: «Ganaron…», sin consecuencias personales', () => {
+    const vm = demoWith({
       date: '2026-10-30',
-      seq: 99,
       teamA: ['nico', 'lean'],
       teamB: ['mati', 'fran'],
-      format: 'one',
-      sets: [[6, 2]],
-      createdBy: 'tomi',
-      edited: false,
     });
-    const vm = resultVM(makeCtx(s, { me: 'tomi', today }), 'n1')!;
-    expect([vm.meta, vm.title, vm.text, vm.h2h]).toEqual([
-      'Los del Jueves · Vie 30 oct',
-      'Ya quedó en el historial.',
+    expect([vm.dateLabel, vm.outcome, vm.headline, vm.detail, vm.h2h]).toEqual([
+      'Ayer',
+      'third',
+      'Ganaron Nico y Lean.',
       'Es el partido 25 de Los del Jueves.',
       null,
     ]);
