@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { plural } from '@/lib/format';
 import type { Group } from '@/lib/stats';
 import { usePunto } from '@/lib/store';
 import { toRemoteError } from '@/lib/supabase/errors';
@@ -9,7 +10,7 @@ import { colors, layout, palette, protoColors } from '@/theme';
 
 import { BottomSheet } from './BottomSheet';
 import { GroupBadge } from './GroupCard';
-import { Button, Icon, Txt, useAnnounce } from './ui';
+import { AVISO, Button, ERROR, Icon, TICK, Txt, useAnnounce } from './ui';
 
 type Step = 'menu' | 'leave';
 
@@ -76,6 +77,7 @@ export function GroupOptionsSheet({
       onLeft();
       actions.showToast(`Saliste de ${groupName}.`);
     } catch (e) {
+      ERROR();
       setError(toRemoteError(e).message);
     } finally {
       setBusy(false);
@@ -155,7 +157,10 @@ export function GroupOptionsSheet({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Salir del grupo"
-            onPress={() => setStep('leave')}
+            onPress={() => {
+              AVISO();
+              setStep('leave');
+            }}
             style={[rowStyle, { borderBottomWidth: 0 }]}
           >
             <Txt w={700} s={15}>
@@ -226,8 +231,9 @@ export function GroupSwitcherSheet({
               key={g.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
-              accessibilityLabel={`${g.name}, ${g.memberIds.length} ${g.memberIds.length === 1 ? 'integrante' : 'integrantes'}`}
+              accessibilityLabel={`${g.name}, ${plural(g.memberIds.length, 'integrante', 'integrantes')}`}
               onPress={() => {
+                if (!active) TICK();
                 onSelect(g.id);
                 onClose();
               }}
@@ -246,7 +252,7 @@ export function GroupSwitcherSheet({
                     {g.name}
                   </Txt>
                   <Txt s={12} c={colors.text.onLightSecondary}>
-                    {g.memberIds.length} {g.memberIds.length === 1 ? 'integrante' : 'integrantes'}
+                    {plural(g.memberIds.length, 'integrante', 'integrantes')}
                   </Txt>
                 </View>
               </View>

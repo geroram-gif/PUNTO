@@ -12,6 +12,7 @@ it('muestra el esqueleto de carga y después Inicio', async () => {
 it('usuario nuevo: estados vacíos sin cifras', async () => {
   process.env.EXPO_PUBLIC_DEMO_ESCENARIO = 'usuario-nuevo';
   await renderRouter('./app', { initialUrl: '/' });
-  expect(screen.getByText('Tu historia arranca con el primer partido.')).toBeVisible();
+  expect(screen.getByText('¿Con quién jugás?')).toBeVisible();
+  expect(screen.queryByText(/%/)).toBeNull();
   delete process.env.EXPO_PUBLIC_DEMO_ESCENARIO;
 });

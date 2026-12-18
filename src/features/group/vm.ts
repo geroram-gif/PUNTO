@@ -1,7 +1,9 @@
+import { groupWelcome, missing, plural } from '@/lib/format';
 import {
   duoStats,
   groupRanking,
   h2h,
+  MIN_H2H,
   MIN_RANK,
   newestFirst,
   partnersAndRivals,
@@ -46,6 +48,8 @@ export interface ProvisionalRowVM {
   meta: string;
   left: string;
   played: number;
+  /** «3 de 5 partidos». */
+  progressLabel: string;
   dotsAria: string;
   aria: string;
 }
@@ -72,12 +76,28 @@ export interface GroupVM {
   guestsLabel: string;
   membersAria: string;
   emptyText: string;
-  place: { size: number; big: string; label: string; line1: string; line2: string } | null;
+  place: {
+    size: number;
+    big: string;
+    label: string;
+    line1: string;
+    line2: string;
+    /** Partidos jugados si todavía es provisorio (barra de 5 segmentos). */
+    played?: number;
+  } | null;
   duo: { a: AvatarVM; b: AvatarVM; text: string; pct: number } | null;
   rivalry: { rivalId: string; text: string; score: string } | null;
   last: MatchCardVM | null;
   seeAll: string;
   ranking: RankingRowVM[];
+  /** Primer puesto (uno o varios si comparten): encabezado lilac. */
+  leaders: RankingRowVM[];
+  /** «#1 · Fran · 13 de 16 · 81%» o «Puesto compartido». */
+  leaderTitle: string;
+  leaderLine: string;
+  leaderAria: string;
+  /** Tabla crema desde el segundo puesto. */
+  rest: RankingRowVM[];
   provisional: ProvisionalRowVM[];
   /** En un grupo vacío se muestra igual la lista de provisorios (todos). */
   showProvisional: boolean;
@@ -106,33 +126,36 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
     bg: g.color,
     isEmpty,
     meta:
-      n +
-      ' miembros · ' +
-      (isEmpty ? 'sin partidos todavía' : ms.length + (ms.length === 1 ? ' partido' : ' partidos')),
+      plural(n, 'miembro', 'miembros') +
+      ' · ' +
+      (isEmpty ? 'sin partidos todavía' : plural(ms.length, 'partido', 'partidos')),
     stack: g.memberIds.slice(0, 5).map((i) => c.av(i, true)),
     more: n > 5 ? '+' + (n - 5) : null,
-    guestsLabel: guests ? guests + (guests === 1 ? ' invitado' : ' invitados') : 'sin invitados',
+    guestsLabel: guests ? plural(guests, 'invitado', 'invitados') : 'sin invitados',
     membersAria:
-      n +
-      ' miembros: ' +
+      plural(n, 'miembro', 'miembros') +
+      ': ' +
       (n - guests) +
       ' con cuenta y ' +
-      guests +
-      (guests === 1 ? ' invitado' : ' invitados'),
+      plural(guests, 'invitado', 'invitados'),
     emptyText:
-      'Ya son ' +
-      n +
-      '. Cuando carguen el primer partido aparecen el ranking, las duplas y las rivalidades.',
+      groupWelcome(n) +
+      ' Cuando carguen el primer partido aparecen el ranking, las duplas y las rivalidades.',
     place: null,
     duo: null,
     rivalry: null,
     last: null,
     seeAll: ms.length > 1 ? 'Ver los ' + ms.length : 'Ver partidos',
     ranking: [],
+    leaders: [],
+    leaderTitle: '',
+    leaderLine: '',
+    leaderAria: '',
+    rest: [],
     provisional: [],
     showProvisional: false,
     matches: [],
-    matchesLabel: ms.length + (ms.length === 1 ? ' partido en el grupo' : ' partidos en el grupo'),
+    matchesLabel: plural(ms.length, 'partido', 'partidos') + ' en el grupo',
     duos: [],
     provDuos: [],
     provDuosTotal: 0,
@@ -148,7 +171,7 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
         size: 52,
         big: '#' + myR.pos,
         label: 'Tu lugar en el grupo',
-        line1: myS.pct + '% · ' + myS.g + ' ganados de ' + myS.pj,
+        line1: myS.pct + '% · ' + plural(myS.g, 'ganado', 'ganados') + ' de ' + myS.pj,
         line2:
           leader.id === me
             ? myR.row.tied
@@ -162,11 +185,10 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
         size: 44,
         big: myS.pj + '/5',
         label: 'Todavía sin puesto',
-        line1: myS.g + ' ganados de ' + myS.pj,
+        line1: plural(myS.g, 'ganado', 'ganados') + ' de ' + myS.pj,
         line2:
-          'Te ' +
-          (left === 1 ? 'falta 1 partido' : 'faltan ' + left + ' partidos') +
-          ' para entrar al ranking.',
+          'Te ' + missing(left, 'partido', 'partidos').toLowerCase() + ' para entrar al ranking.',
+        played: myS.pj,
       };
     }
   }
@@ -176,16 +198,21 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
     vm.duo = {
       a: c.av(ids[0], false),
       b: c.av(ids[1], false),
-      text: c.names(td.ids) + ' · ' + td.w + ' ganados de ' + td.n,
+      text: c.names(td.ids) + ' · ' + plural(td.w, 'ganado', 'ganados') + ' de ' + td.n,
       pct: td.pct,
     };
   }
-  const gr = partnersAndRivals(ms, me).rivals.find((r) => r.n >= 3);
+  const gr = partnersAndRivals(ms, me).rivals.find((r) => r.n >= MIN_H2H);
   if (gr) {
     const gh = h2h(ms, me, gr.id);
     vm.rivalry = {
       rivalId: gr.id,
-      text: c.pl(me).name + ' vs ' + c.pl(gr.id).name + ' · ' + gh.total + ' cruces directos',
+      text:
+        c.pl(me).name +
+        ' vs ' +
+        c.pl(gr.id).name +
+        ' · ' +
+        plural(gh.total, 'cruce directo', 'cruces directos'),
       score: gh.aW + '-' + gh.bW,
     };
   }
@@ -215,8 +242,8 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
         ', ' +
         r.pct +
         ' por ciento, ' +
-        r.g +
-        ' ganados de ' +
+        plural(r.g, 'ganado', 'ganados') +
+        ' de ' +
         r.pj +
         (isMe ? '' : '. Ver cara a cara.'),
     };
@@ -232,24 +259,46 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
       me: isMe,
       av: c.av(r.id, false),
       meta: r.pj
-        ? r.pj +
-          (r.pj === 1 ? ' partido' : ' partidos') +
-          ' · ' +
-          r.g +
-          (r.g === 1 ? ' ganado' : ' ganados')
+        ? plural(r.pj, 'partido', 'partidos') + ' · ' + plural(r.g, 'ganado', 'ganados')
         : 'Todavía no jugó',
-      left: 'Falta' + (left === 1 ? ' 1' : 'n ' + left),
+      left: missing(left, 'partido', 'partidos'),
       played: r.pj,
-      dotsAria: r.pj + ' de 5 partidos jugados',
+      progressLabel: r.pj + ' de ' + MIN_RANK + ' partidos',
+      dotsAria: r.pj + ' de ' + MIN_RANK + ' partidos para entrar al ranking',
       aria:
         p.name +
         (p.isGuest ? ', invitado' : '') +
-        ', provisorio, ' +
+        ', ' +
         r.pj +
-        ' de 5 partidos' +
+        ' de ' +
+        MIN_RANK +
+        ' partidos para entrar al ranking' +
         (isMe ? '' : '. Ver cara a cara.'),
     };
   });
+  vm.leaders = vm.ranking.filter((r) => r.isFirst);
+  vm.rest = vm.ranking.filter((r) => !r.isFirst);
+  const lead = rank.qualified.filter((r) => r.pos === 1);
+  if (lead.length === 1) {
+    const l = lead[0];
+    vm.leaderTitle = '#1';
+    vm.leaderLine = '#1 · ' + c.pl(l.id).name + ' · ' + l.g + ' de ' + l.pj + ' · ' + l.pct + '%';
+    vm.leaderAria =
+      'Primer puesto: ' +
+      (l.id === me ? 'vos, ' : '') +
+      c.pl(l.id).name +
+      ', ' +
+      plural(l.g, 'ganado', 'ganados') +
+      ' de ' +
+      l.pj +
+      ', ' +
+      l.pct +
+      ' por ciento';
+  } else if (lead.length > 1) {
+    vm.leaderTitle = 'Puesto compartido';
+    vm.leaderLine = '=1 · ' + lead.map((l) => c.pl(l.id).name).join(', ');
+    vm.leaderAria = 'Puesto compartido entre ' + lead.map((l) => c.pl(l.id).name).join(', ');
+  }
   vm.showProvisional = !isEmpty ? rank.provisional.length > 0 : true;
   vm.matches = newestFirst(ms).map(c.card);
 
@@ -273,19 +322,20 @@ export function groupVM(c: Ctx, gid: GroupId | null, showAllDuos = false): Group
   vm.provDuos = (showAllDuos ? provAll : provAll.slice(0, 3)).map((d) => ({
     pairId: d.ids.join('|'),
     names: c.names(d.ids),
-    meta: d.n + ' juntos · ' + d.w + ' G · ' + (d.n - d.w) + ' P',
+    meta:
+      plural(d.n, 'partido juntos', 'partidos juntos') + ' · ' + d.w + ' G · ' + (d.n - d.w) + ' P',
   }));
   vm.provMoreLabel = showAllDuos ? 'Ver menos' : 'Ver ' + (provAll.length - 3) + ' más';
   return vm;
 }
 
-/** Colores de una fila de ranking según sea «vos» o no (prototipo: rowVM). */
+/** Colores de una fila de ranking sobre la tabla crema: la tuya va resaltada y subrayada. */
 export function rankingRowColors(me: boolean) {
   return {
-    rowBg: me ? palette.navy : 'transparent',
-    fg: me ? colors.text.onDark : colors.text.onLight,
-    sub: me ? colors.text.onDarkSecondary : colors.text.onLightSecondary,
-    track: me ? palette.navyLine : palette.creamLine,
-    fill: me ? palette.lime : palette.navy,
+    rowBg: me ? palette.cream2 : 'transparent',
+    fg: colors.text.onLight,
+    sub: colors.text.onLightSecondary,
+    track: palette.creamLine,
+    fill: palette.navy,
   };
 }

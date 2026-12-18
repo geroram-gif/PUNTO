@@ -1,8 +1,10 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import type { GroupCardVM } from '@/features/home/vm';
 import { colors, palette, radius } from '@/theme';
 
-import { Txt } from './ui';
+import { MemberStack } from './MemberStack';
+import { PressScale, Txt } from './ui';
 
 /** Insignia cuadrada del grupo con sus iniciales. */
 export function GroupBadge({
@@ -38,16 +40,67 @@ export function GroupBadge({
   );
 }
 
-/** Tarjeta de grupo. `full` en Inicio (crema), `compact` en Perfil (blanca con borde). */
+/**
+ * Acceso directo a un grupo en Inicio (bento crema). Nombre completo, avatares, integrantes
+ * y última fecha en renglones separados: nada se trunca. `wide` cuando es el único grupo.
+ */
+export function GroupBentoCard({
+  g,
+  wide = false,
+  onPress,
+}: {
+  g: GroupCardVM;
+  wide?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <PressScale
+      kind="card"
+      accessibilityRole="button"
+      accessibilityLabel={g.aria}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        backgroundColor: palette.cream,
+        borderRadius: radius.card,
+        padding: 16,
+        gap: 12,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: wide ? 'row' : 'column',
+          gap: 12,
+          alignItems: wide ? 'center' : 'flex-start',
+        }}
+      >
+        <GroupBadge ini={g.ini} bg={g.bg} size={40} fontSize={15} r={radius.groupBadge} />
+        <Txt d w={800} s={17} lh={1.2} tr={-0.01} style={{ flexShrink: 1 }}>
+          {g.name}
+        </Txt>
+      </View>
+      <MemberStack stack={g.stack} more={g.more} ring={palette.cream} size={26} />
+      <View style={{ gap: 2 }}>
+        <Txt s={13} c={colors.text.onLightSecondary} num>
+          {g.membersLabel}
+        </Txt>
+        <Txt w={600} s={13} num>
+          {g.lastDateLabel}
+        </Txt>
+      </View>
+    </PressScale>
+  );
+}
+
+/** Tarjeta de grupo compacta de Perfil (blanca con borde): nombre, cifras y puesto. */
 export function GroupCard({
   ini,
   bg,
   name,
   meta,
   badge,
-  badgeSub,
   aria,
-  variant = 'full',
   onPress,
 }: {
   ini: string;
@@ -55,21 +108,17 @@ export function GroupCard({
   name: string;
   meta: string;
   badge: string;
-  badgeSub?: string;
   aria: string;
-  variant?: 'full' | 'compact';
   onPress: () => void;
 }) {
-  const full = variant === 'full';
   return (
-    <Pressable
+    <PressScale
+      kind="card"
       accessibilityRole="button"
       accessibilityLabel={aria}
       onPress={onPress}
       style={{
-        backgroundColor: full ? palette.cream : palette.white,
-        borderWidth: full ? 0 : 1,
-        borderColor: palette.creamLine,
+        backgroundColor: palette.navy2,
         borderRadius: radius.card,
         paddingVertical: 14,
         paddingHorizontal: 16,
@@ -78,31 +127,18 @@ export function GroupCard({
         gap: 14,
       }}
     >
-      <GroupBadge
-        ini={ini}
-        bg={bg}
-        size={full ? 52 : 44}
-        fontSize={full ? 18 : 15}
-        r={full ? 16 : radius.groupBadge}
-      />
-      <View style={{ flex: 1, minWidth: 0, gap: full ? 3 : 2 }}>
-        <Txt w={700} s={full ? 16 : 15} ell>
+      <GroupBadge ini={ini} bg={bg} size={44} fontSize={15} r={radius.groupBadge} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Txt w={700} s={15} c={palette.cream}>
           {name}
         </Txt>
-        <Txt s={13} c={colors.text.onLightSecondary} num ell>
+        <Txt s={13} c={colors.text.onDarkSecondary} num>
           {meta}
         </Txt>
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Txt d w={800} s={full ? 22 : 20}>
-          {badge}
-        </Txt>
-        {full && badgeSub ? (
-          <Txt s={12} c={colors.text.onLightSecondary}>
-            {badgeSub}
-          </Txt>
-        ) : null}
-      </View>
-    </Pressable>
+      <Txt d w={800} s={20} c={palette.cream}>
+        {badge}
+      </Txt>
+    </PressScale>
   );
 }

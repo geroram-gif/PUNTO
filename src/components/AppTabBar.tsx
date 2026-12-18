@@ -1,24 +1,33 @@
 import { router, type Href } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { colors, fontFamily, layout, palette, radius, typography } from '@/theme';
+import { colors, fontFamily, palette, radius, shadow, typography } from '@/theme';
+import { springs, T, timings } from '@/theme/motion';
+
+import { layoutOf, PressScale, SlidingPill, TICK, useReduceMotion, type PillLayout } from './ui';
 
 /**
- * Barra inferior (prototipo: `data-component="AppTabBar"`).
- * Inicio, Grupos y Perfil son tabs. «Partido» no es una pantalla: es la única acción
- * principal para cargar partidos y abre el registro como modal, sin barra.
+ * Barra inferior (prototipo: `data-component="AppTabBar"`). Superficie crema con esquinas
+ * superiores de 26 pt. Inicio, Grupos y Perfil son pestañas con una pastilla navy que se
+ * desliza detrás del ícono activo (pasa por detrás del + sin elegirlo) y rótulo persistente.
+ * «Partido» no es una pantalla: es la única acción principal y abre el registro como modal.
  */
 
-type RouteItem = { kind: 'route'; route: 'index' | 'groups' | 'profile'; label: string };
-
-const HREF: Record<RouteItem['route'], Href> = {
-  index: '/',
-  groups: '/groups',
-  profile: '/profile',
-};
+type RouteName = 'index' | 'groups' | 'profile';
+type RouteItem = { kind: 'route'; route: RouteName; label: string };
 type ActionItem = { kind: 'register'; label: string };
+
+const HREF: Record<RouteName, Href> = { index: '/', groups: '/groups', profile: '/profile' };
 
 const ITEMS: readonly (RouteItem | ActionItem)[] = [
   { kind: 'route', route: 'index', label: 'Inicio' },
@@ -27,9 +36,10 @@ const ITEMS: readonly (RouteItem | ActionItem)[] = [
   { kind: 'route', route: 'profile', label: 'Perfil' },
 ];
 
-/** Medidas del prototipo: alto 86 = 6 arriba + 46 de contenido + 34 de área segura. */
-const PADDING_TOP = 6;
-const CONTENT_HEIGHT = layout.tabBarHeight - layout.safeBottom - PADDING_TOP;
+const PADDING_TOP = 8;
+const ITEM_PAD = 2;
+const ITEM_HEIGHT = 52;
+const PILL = { width: 56, height: 32 } as const;
 const ICON_SIZE = 24;
 
 export type AppTabBarProps = BottomTabBarProps & {
@@ -46,73 +56,150 @@ export function AppTabBar({
   onRegister,
   registerAccessibilityLabel = 'Partido: registrar un partido',
 }: AppTabBarProps) {
-  const focusedName = state.routes[state.index]?.name;
+  const focused = state.routes[state.index];
+  const focusedName = focused?.name;
+  const [items, setItems] = useState<Partial<Record<RouteName, PillLayout>>>({});
+  const measured = focusedName ? items[focusedName as RouteName] : undefined;
+  const pill = measured
+    ? { x: measured.x + (measured.width - PILL.width) / 2, width: PILL.width }
+    : null;
+  // Detrás de las esquinas redondeadas se ve el fondo de la pantalla activa.
+  type NestedState = { index?: number; routes: { name: string }[] };
+  const nested = (focused as { state?: NestedState } | undefined)?.state;
+  const onGroupRoot =
+    focusedName === 'groups' && (!nested || nested.routes[nested.index ?? 0]?.name === 'index');
+  const backdrop = onGroupRoot ? palette.cream : palette.navy;
 
   return (
-    <View
-      accessibilityRole="tablist"
-      accessibilityLabel="Navegación principal"
-      style={[styles.bar, { paddingBottom: insets.bottom }]}
-    >
-      {ITEMS.map((item) => {
-        if (item.kind === 'register') {
+    <View style={{ backgroundColor: backdrop }}>
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel="Navegación principal"
+        style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}
+      >
+        <SlidingPill
+          target={pill}
+          color={palette.navy}
+          height={PILL.height}
+          top={PADDING_TOP + ITEM_PAD}
+          spring={springs.tabPill}
+        />
+        {ITEMS.map((item) => {
+          if (item.kind === 'register') {
+            return (
+              <PressScale
+                key="register"
+                kind="button"
+                haptic="L"
+                accessibilityRole="button"
+                accessibilityLabel={registerAccessibilityLabel}
+                onPress={onRegister}
+                style={styles.item}
+              >
+                <View style={[styles.iconBox, { backgroundColor: colors.action.primary }]}>
+                  <PlusIcon />
+                </View>
+                <Text style={[styles.label, styles.labelStrong]}>{item.label}</Text>
+              </PressScale>
+            );
+          }
+          const route = state.routes.find((r) => r.name === item.route);
+          if (!route) return null;
+          const isFocused = focusedName === item.route;
+          const onPress = () => {
+            const event = emitter.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (event.defaultPrevented) return;
+            if (!isFocused) TICK();
+            // Como `tab()` del prototipo: cada pestaña vuelve a su pantalla raíz.
+            router.navigate(HREF[item.route]);
+          };
+          const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
           return (
-            <Pressable
-              key="register"
-              accessibilityRole="button"
-              accessibilityLabel={registerAccessibilityLabel}
-              onPress={onRegister}
-              style={styles.item}
-            >
-              <View style={styles.registerPill}>
-                <PlusIcon />
-              </View>
-              <Text style={[styles.label, styles.labelStrong]}>{item.label}</Text>
-            </Pressable>
+            <TabItem
+              key={route.key}
+              label={item.label}
+              route={item.route}
+              focused={isFocused}
+              showFallbackPill={isFocused && !pill}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              onMeasure={(l) => setItems((prev) => ({ ...prev, [item.route]: l }))}
+            />
           );
-        }
-
-        const route = state.routes.find((r) => r.name === item.route);
-        if (!route) return null;
-        const focused = focusedName === item.route;
-        const color = focused ? colors.text.onDark : colors.text.onDarkSecondary;
-
-        const onPress = () => {
-          const event = emitter.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          // Como `tab()` del prototipo: cada pestaña vuelve a su pantalla raíz.
-          if (!event.defaultPrevented) router.navigate(HREF[item.route]);
-        };
-        const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
-
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: focused }}
-            onPress={onPress}
-            onLongPress={onLongPress}
-            style={styles.item}
-          >
-            <TabIcon route={item.route} color={color} />
-            <Text style={[styles.label, focused && styles.labelStrong, { color }]}>
-              {item.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+        })}
+      </View>
     </View>
   );
 }
 
-function TabIcon({ route, color }: { route: RouteItem['route']; color: string }) {
+function TabItem({
+  label,
+  route,
+  focused,
+  showFallbackPill,
+  onPress,
+  onLongPress,
+  onMeasure,
+}: {
+  label: string;
+  route: RouteName;
+  focused: boolean;
+  showFallbackPill: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+  onMeasure: (l: PillLayout) => void;
+}) {
+  const reduce = useReduceMotion();
+  const scale = useSharedValue(1);
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    if (focused && !wasFocused.current && !reduce)
+      scale.value = withSequence(
+        withTiming(1.12, T(timings.tabIconUp)),
+        withSpring(1, springs.tabIcon),
+      );
+    wasFocused.current = focused;
+  }, [focused, reduce, scale]);
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const iconColor = focused ? palette.cream : palette.graphite;
+  return (
+    <PressScale
+      kind="button"
+      haptic={false}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onLayout={(e) => onMeasure(layoutOf(e))}
+      style={styles.item}
+    >
+      <View style={[styles.iconBox, showFallbackPill ? { backgroundColor: palette.navy } : null]}>
+        <Animated.View style={reduce ? null : iconStyle}>
+          <TabIcon route={route} color={iconColor} />
+        </Animated.View>
+      </View>
+      <Text
+        style={[
+          styles.label,
+          focused ? styles.labelStrong : null,
+          { color: focused ? palette.navy : palette.graphite },
+        ]}
+      >
+        {label}
+      </Text>
+    </PressScale>
+  );
+}
+
+function TabIcon({ route, color }: { route: RouteName; color: string }) {
   const stroke = {
     stroke: color,
-    strokeWidth: 1.75,
+    strokeWidth: 1.85,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     fill: 'none',
@@ -147,7 +234,7 @@ function PlusIcon() {
       <Path
         d="M12 5v14M5 12h14"
         stroke={colors.action.primaryText}
-        strokeWidth={2.25}
+        strokeWidth={2.4}
         strokeLinecap="round"
         fill="none"
       />
@@ -160,32 +247,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingTop: PADDING_TOP,
     paddingHorizontal: 12,
-    backgroundColor: palette.navy,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.onDark,
+    backgroundColor: palette.cream,
+    borderTopLeftRadius: radius.tabBar,
+    borderTopRightRadius: radius.tabBar,
+    boxShadow: shadow.card,
   },
   item: {
     flex: 1,
-    height: CONTENT_HEIGHT,
-    minHeight: layout.minTouch,
+    height: ITEM_HEIGHT,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: ITEM_PAD,
     gap: 3,
   },
-  registerPill: {
-    width: 52,
-    height: 32,
+  iconBox: {
+    width: PILL.width,
+    height: PILL.height,
     borderRadius: radius.chip,
-    backgroundColor: colors.action.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     ...typography.tab,
     fontFamily: fontFamily.ui[500],
-    color: colors.text.onDark,
+    color: palette.navy,
   },
   labelStrong: {
-    fontFamily: fontFamily.ui[600],
+    fontFamily: fontFamily.ui[700],
   },
 });

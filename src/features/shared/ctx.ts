@@ -5,7 +5,9 @@
  */
 import {
   analyze,
+  daysBetween,
   FORMAT_LABEL,
+  fmtLong,
   fmtShort,
   winnerOf,
   type Group,
@@ -17,6 +19,7 @@ import {
   type PlayerStats,
   type Side,
 } from '@/lib/stats';
+import { plural } from '@/lib/format';
 import { avatarTextColor, colors, palette } from '@/theme/colors';
 
 export interface CtxInput {
@@ -145,11 +148,25 @@ export function makeCtx(input: CtxInput, opts: CtxOptions) {
       .map((x) => (side === 'B' ? x[1] + '-' + x[0] : x[0] + '-' + x[1]))
       .join(' ');
 
+  /** «Hoy», «Ayer» y después «Jue 29 oct» (con año si no es el de hoy). Nunca se corta. */
+  const dayLabel = (d: ISODate): string => {
+    const n = daysBetween(d, today);
+    if (n === 0) return 'Hoy';
+    if (n === 1) return 'Ayer';
+    return fmtShort(d) + (d.slice(0, 4) !== today.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
+  };
+  /** Lectura completa para VoiceOver: «hoy», «ayer», «jueves 29 de octubre (de 2025)». */
+  const dayAria = (d: ISODate): string => {
+    const n = daysBetween(d, today);
+    if (n === 0) return 'hoy';
+    if (n === 1) return 'ayer';
+    return fmtLong(d) + (d.slice(0, 4) !== today.slice(0, 4) ? ' de ' + d.slice(0, 4) : '');
+  };
+
   const streakVM = (ps: PlayerStats): StreakVM => {
     const { n, type } = ps.streak;
-    const outcome = type === 'W' ? 'ganado' : 'perdido';
     return {
-      label: n + ' ' + outcome + (n === 1 ? '' : 's'),
+      label: type === 'W' ? plural(n, 'ganado', 'ganados') : plural(n, 'perdido', 'perdidos'),
       bestLabel: 'Mejor racha: ' + ps.best,
     };
   };
@@ -173,6 +190,8 @@ export function makeCtx(input: CtxInput, opts: CtxOptions) {
     card,
     scoreFor,
     streakVM,
+    dayLabel,
+    dayAria,
   };
 }
 

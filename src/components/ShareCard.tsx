@@ -1,11 +1,11 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Share, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { displayLineHeight, palette, space } from '@/theme';
+import { displayLineHeight, palette, radius, space } from '@/theme';
 
 import { BottomSheet } from './BottomSheet';
-import { Button, Txt, Wordmark } from './ui';
+import { Button, TICK, Txt, Wordmark } from './ui';
 
 export interface ShareCardVM {
   bg: string;
@@ -18,30 +18,129 @@ export interface ShareCardVM {
   size: number;
   line: string;
   foot: string;
-  /** Texto que se comparte (en la Fase 4, la tarjeta como imagen). */
+  /** Texto alternativo: se comparte si la imagen no se puede generar. */
   text: string;
 }
 
-/** Tarjeta para compartir (resultado o cara a cara) dentro de una hoja. */
+export type ShareFormat = 'post' | 'story';
+
+/** Exportación común: PNG 1080×1350 (4:5) o «Historia» 1080×1920 (9:16). */
+export const SHARE_SIZE: Readonly<Record<ShareFormat, { width: number; height: number }>> = {
+  post: { width: 1080, height: 1350 },
+  story: { width: 1080, height: 1920 },
+};
+
+/** Márgenes de la pieza en px de la exportación: 84 a los lados y 250 arriba y abajo en Historia. */
+const SAFE = { side: 84, storyEdge: 250 } as const;
+/** Ancho de la vista previa en la hoja (la Historia es más angosta para entrar sin scroll). */
+const PREVIEW = { post: 310, story: 236 } as const;
+
+function DefaultCard({ card }: { card: ShareCardVM }) {
+  return (
+    <View style={{ flex: 1, gap: 10 }}>
+      <Wordmark size={18} color={card.fg} dot={card.dot} />
+      <Txt w={700} s={12} tr={0.08} upper c={card.accent}>
+        {card.kicker}
+      </Txt>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        {card.big.map((b, i) => (
+          <Txt
+            key={i}
+            d
+            w={800}
+            s={card.size}
+            lh={displayLineHeight.number}
+            tr={-0.04}
+            c={card.fg}
+            num
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={{ flexShrink: 1, minWidth: 0 }}
+          >
+            {b}
+          </Txt>
+        ))}
+      </View>
+      <Txt d w={700} s={22} c={card.fg}>
+        {card.line}
+      </Txt>
+      <Txt w={700} s={11} tr={0.08} upper c={card.accent2}>
+        {card.foot}
+      </Txt>
+    </View>
+  );
+}
+
+function FormatOption({
+  label,
+  aria,
+  selected,
+  onPress,
+}: {
+  label: string;
+  aria: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={aria}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        height: 44,
+        borderRadius: radius.chip,
+        backgroundColor: selected ? palette.navy : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Txt w={700} s={14} c={selected ? palette.cream : palette.navy}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/**
+ * Vista previa y exportación de un compartible (resultado o cara a cara). Cada formato se
+ * dibuja en su propia proporción, con el fondo a sangre y sus márgenes de resguardo. Se
+ * exporta solo al tocar «Compartir…»; si la captura falla, se comparte el texto. Cancelar el
+ * menú de iOS no muestra éxito.
+ */
 export function ShareCardSheet({
   visible,
   title,
   card,
   onClose,
+  renderCard,
 }: {
   visible: boolean;
   title: string;
   card: ShareCardVM;
   onClose: () => void;
+  /** Contenido propio de la pieza (póster); sin él se usa la tarjeta simple. */
+  renderCard?: (format: ShareFormat) => ReactNode;
 }) {
+  const { width: screenW } = useWindowDimensions();
+  const [format, setFormat] = useState<ShareFormat>('post');
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
   const close = () => {
     setMsg('');
     onClose();
   };
-  const cardRef = useRef<ComponentRef<typeof View>>(null);
-  const [busy, setBusy] = useState(false);
-  /** Comparte la tarjeta como imagen (1080×1350). Si no se puede generar, comparte el texto. */
+  const pick = (f: ShareFormat) => {
+    if (f === format) return;
+    TICK();
+    setFormat(f);
+    setMsg('');
+  };
+
   const share = async () => {
     setBusy(true);
     setMsg('');
@@ -53,8 +152,7 @@ export function ShareCardSheet({
             format: 'png',
             quality: 1,
             result: 'tmpfile',
-            width: 1080,
-            height: 1350,
+            ...SHARE_SIZE[format],
           });
         }
       } catch {
@@ -68,58 +166,59 @@ export function ShareCardSheet({
       setBusy(false);
     }
   };
+
+  const size = SHARE_SIZE[format];
+  const w = Math.min(PREVIEW[format], screenW - 40);
+  const h = (w * size.height) / size.width;
+  const px = w / size.width;
+  const padH = SAFE.side * px;
+  const padV = format === 'story' ? SAFE.storyEdge * px : SAFE.side * px;
+
   return (
     <BottomSheet visible={visible} title={title} onClose={close}>
       <View
-        ref={cardRef}
-        collapsable={false}
-        accessible
-        accessibilityLabel={[card.kicker, card.big.join(' '), card.line].join('. ')}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Formato de la imagen"
         style={{
-          backgroundColor: card.bg,
-          borderRadius: 24,
-          padding: 24,
-          gap: 10,
-          aspectRatio: 4 / 5,
+          flexDirection: 'row',
+          gap: 4,
+          padding: 4,
+          borderRadius: radius.chip,
+          backgroundColor: palette.cream2,
         }}
       >
-        <Wordmark size={18} color={card.fg} dot={card.dot} />
-        <Txt w={700} s={12} tr={0.08} upper c={card.accent}>
-          {card.kicker}
-        </Txt>
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space[2],
-          }}
-        >
-          {card.big.map((b, i) => (
-            <Txt
-              key={i}
-              d
-              w={800}
-              s={card.size}
-              lh={displayLineHeight.number}
-              tr={-0.04}
-              c={card.fg}
-              num
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={{ flexShrink: 1, minWidth: 0 }}
-            >
-              {b}
-            </Txt>
-          ))}
+        <FormatOption
+          label="4:5"
+          aria="Formato 4:5, publicación"
+          selected={format === 'post'}
+          onPress={() => pick('post')}
+        />
+        <FormatOption
+          label="Historia"
+          aria="Formato Historia, 9:16"
+          selected={format === 'story'}
+          onPress={() => pick('story')}
+        />
+      </View>
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ borderRadius: 24, overflow: 'hidden' }}>
+          <View
+            ref={cardRef}
+            collapsable={false}
+            accessible
+            accessibilityLabel={card.text}
+            style={{
+              width: w,
+              height: h,
+              backgroundColor: card.bg,
+              paddingHorizontal: padH,
+              paddingVertical: padV,
+              justifyContent: 'center',
+            }}
+          >
+            {renderCard ? renderCard(format) : <DefaultCard card={card} />}
+          </View>
         </View>
-        <Txt d w={700} s={22} c={card.fg}>
-          {card.line}
-        </Txt>
-        <Txt w={700} s={11} tr={0.08} upper c={card.accent2}>
-          {card.foot}
-        </Txt>
       </View>
       <Button
         label="Compartir…"
@@ -137,7 +236,7 @@ export function ShareCardSheet({
   );
 }
 
-/** Variantes del prototipo: resultado (navy) y cara a cara (coral). */
+/** Variantes: resultado (navy) y cara a cara (coral). */
 export const shareCardTheme = {
   result: {
     bg: palette.navy,
@@ -153,6 +252,6 @@ export const shareCardTheme = {
     dot: palette.navy,
     accent: palette.navy,
     accent2: palette.navy,
-    foot: 'Que hablen los números.',
+    foot: 'La cancha tiene memoria.',
   },
 } as const;

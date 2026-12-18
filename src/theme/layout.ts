@@ -18,10 +18,14 @@ export const radius = {
   chip: 999,
   input: 14,
   card: 20,
+  /** Postal de Inicio y tarjetas héroe del rediseño. */
+  postcard: 26,
   hero: 28,
   sheet: 28,
   avatar: 999,
   groupBadge: 14,
+  /** Esquinas superiores de la barra inferior crema. */
+  tabBar: 26,
 } as const;
 
 /** Sombras como `boxShadow` CSS (soportado por React Native en la nueva arquitectura). */

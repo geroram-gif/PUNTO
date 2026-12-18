@@ -1,17 +1,19 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { rankingRowColors, type ProvisionalRowVM, type RankingRowVM } from '@/features/group/vm';
 import { colors, displayLineHeight, palette, radius } from '@/theme';
 
 import { Bar } from './Bar';
 import { PlayerAvatar } from './PlayerAvatar';
-import { GuestTag, Icon, MeTag, Txt } from './ui';
+import { ProvisionalBar } from './ProvisionalBar';
+import { Crown, GuestTag, Icon, MeTag, PressScale, Txt } from './ui';
 
-/** Fila del ranking. La tuya va en navy y no abre cara a cara. */
+/** Fila del ranking (≥ 52 pt). La tuya va resaltada, subrayada y no abre cara a cara. */
 export function RankingRow({ r, onPress }: { r: RankingRowVM; onPress: () => void }) {
   const k = rankingRowColors(r.me);
   return (
-    <Pressable
+    <PressScale
+      kind="card"
       accessibilityRole="button"
       accessibilityLabel={r.aria}
       accessibilityState={{ disabled: r.me }}
@@ -21,37 +23,40 @@ export function RankingRow({ r, onPress }: { r: RankingRowVM; onPress: () => voi
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        minHeight: 60,
+        minHeight: 56,
         paddingHorizontal: 12,
+        paddingVertical: 8,
         borderRadius: 14,
         backgroundColor: k.rowBg,
       }}
     >
-      <View
-        style={{
-          width: 30,
-          height: 28,
-          borderRadius: radius.chip,
-          backgroundColor: r.isFirst ? palette.lime : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Txt d w={800} s={16} c={r.isFirst ? palette.navy : k.fg} num>
-          {r.pos}
-        </Txt>
-      </View>
-      <PlayerAvatar av={r.av} size={36} />
+      <Txt d w={800} s={16} c={k.fg} num style={{ width: 30 }} align="center">
+        {r.pos}
+      </Txt>
+      <PlayerAvatar av={r.av} size={36} background={palette.cream} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <Txt w={700} s={15} c={k.fg} ell>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            minWidth: 0,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Txt
+            w={700}
+            s={15}
+            c={k.fg}
+            style={r.me ? { textDecorationLine: 'underline' } : undefined}
+          >
             {r.name}
           </Txt>
-          {r.me ? <MeTag onDark /> : null}
+          {r.me ? <MeTag onDark={false} /> : null}
           {r.guest ? <GuestTag /> : null}
         </View>
-        <Txt s={13} c={k.sub} num ell>
-          {r.pj} partidos · {r.g} ganados
+        <Txt s={13} c={k.sub} num>
+          {r.pj} PJ · {r.g} G
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 5 }}>
@@ -63,11 +68,114 @@ export function RankingRow({ r, onPress }: { r: RankingRowVM; onPress: () => voi
       <View style={{ width: 16, alignItems: 'flex-end', opacity: r.me ? 0 : 1 }}>
         <Icon name="chevron" size={16} color={k.fg} />
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
-/** Tabla blanca del ranking. */
+/**
+ * Encabezado lilac del primer puesto, con corona coral solo si hay un único líder.
+ * En empate: «Puesto compartido» y una fila =1 con idéntico peso para cada líder.
+ */
+export function LeaderCard({
+  title,
+  line,
+  aria,
+  leaders,
+  onOpen,
+}: {
+  title: string;
+  line: string;
+  aria: string;
+  leaders: RankingRowVM[];
+  onOpen: (id: string) => void;
+}) {
+  const single = leaders.length === 1;
+  return (
+    <View
+      style={{
+        backgroundColor: palette.lilac,
+        borderRadius: radius.postcard,
+        padding: 18,
+        gap: 12,
+        overflow: 'hidden',
+      }}
+    >
+      {single ? <Crown size={50} style={{ position: 'absolute', right: 18, top: 14 }} /> : null}
+      <View accessible accessibilityRole="header" accessibilityLabel={aria} style={{ gap: 4 }}>
+        <Txt w={700} s={12} tr={0.08} upper c={palette.navy}>
+          {single ? 'Primer puesto' : title}
+        </Txt>
+        <Txt
+          d
+          w={800}
+          s={24}
+          lh={1.15}
+          tr={-0.02}
+          c={palette.navy}
+          style={{ paddingRight: single ? 56 : 0 }}
+        >
+          {line}
+        </Txt>
+      </View>
+      <View style={{ gap: 6 }}>
+        {leaders.map((r) => (
+          <PressScale
+            key={r.id}
+            kind="card"
+            accessibilityRole="button"
+            accessibilityLabel={r.aria}
+            accessibilityState={{ disabled: r.me }}
+            disabled={r.me}
+            onPress={() => onOpen(r.id)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              minHeight: 52,
+              backgroundColor: palette.cream,
+              borderRadius: 16,
+              paddingHorizontal: 12,
+            }}
+          >
+            {!single ? (
+              <Txt d w={800} s={16} num style={{ width: 28 }} align="center">
+                {r.pos}
+              </Txt>
+            ) : null}
+            <PlayerAvatar av={r.av} size={34} background={palette.cream} />
+            <View
+              style={{
+                flex: 1,
+                minWidth: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Txt w={700} s={15} style={r.me ? { textDecorationLine: 'underline' } : undefined}>
+                {r.name}
+              </Txt>
+              {r.me ? <MeTag onDark={false} /> : null}
+              {r.guest ? <GuestTag /> : null}
+            </View>
+            <Txt s={13} c={colors.text.onLightSecondary} num>
+              {r.pj} PJ · {r.g} G
+            </Txt>
+            <Txt d w={800} s={18} num>
+              {r.pct}%
+            </Txt>
+            <View style={{ width: 16, alignItems: 'flex-end', opacity: r.me ? 0 : 1 }}>
+              <Icon name="chevron" size={16} color={palette.navy} />
+            </View>
+          </PressScale>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Tabla crema del ranking desde el segundo puesto. */
 export function RankingTable({
   rows,
   onOpen,
@@ -75,6 +183,7 @@ export function RankingTable({
   rows: RankingRowVM[];
   onOpen: (id: string) => void;
 }) {
+  if (!rows.length) return null;
   return (
     <View
       style={{
@@ -93,46 +202,7 @@ export function RankingTable({
   );
 }
 
-/** Progreso hacia los 5 partidos: «Falta 1» y cinco puntos. */
-export function ProvisionalStatIndicator({
-  left,
-  played,
-  aria,
-}: {
-  left: string;
-  played: number;
-  aria: string;
-}) {
-  return (
-    <View style={{ alignItems: 'flex-end', gap: 5 }}>
-      <Txt w={600} s={12}>
-        {left}
-      </Txt>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={aria}
-        style={{ flexDirection: 'row', gap: 3 }}
-      >
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View
-            key={i}
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: 4,
-              borderWidth: 1.5,
-              borderColor: palette.navy,
-              backgroundColor: i < played ? palette.navy : 'transparent',
-            }}
-          />
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** Fila de un jugador provisorio (menos de 5 partidos, sin puesto). */
+/** Fila de un jugador provisorio: cinco segmentos, «3 de 5 partidos» y ningún puesto. */
 export function ProvisionalRankingRow({
   r,
   onPress,
@@ -141,7 +211,8 @@ export function ProvisionalRankingRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <PressScale
+      kind="card"
       accessibilityRole="button"
       accessibilityLabel={r.aria}
       accessibilityState={{ disabled: r.me }}
@@ -152,26 +223,42 @@ export function ProvisionalRankingRow({
         borderRadius: radius.card,
         paddingVertical: 12,
         paddingHorizontal: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
+        gap: 10,
         minHeight: 60,
       }}
     >
-      <PlayerAvatar av={r.av} size={36} />
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <Txt w={700} s={15} ell>
-            {r.name}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <PlayerAvatar av={r.av} size={36} background={colors.state.provisional} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              minWidth: 0,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Txt w={700} s={15} style={r.me ? { textDecorationLine: 'underline' } : undefined}>
+              {r.name}
+            </Txt>
+            {r.me ? <MeTag onDark={false} /> : null}
+            {r.guest ? <GuestTag /> : null}
+          </View>
+          <Txt s={13} c={colors.text.onLightSecondary} num>
+            {r.meta}
           </Txt>
-          {r.me ? <MeTag onDark={false} /> : null}
-          {r.guest ? <GuestTag /> : null}
         </View>
-        <Txt s={13} c={colors.text.onLightSecondary} num>
-          {r.meta}
-        </Txt>
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <Txt w={700} s={13} num>
+            {r.progressLabel}
+          </Txt>
+          <Txt s={12} c={colors.text.onLightSecondary}>
+            {r.left}
+          </Txt>
+        </View>
       </View>
-      <ProvisionalStatIndicator left={r.left} played={r.played} aria={r.dotsAria} />
-    </Pressable>
+      <ProvisionalBar played={r.played} tone="light" />
+    </PressScale>
   );
 }

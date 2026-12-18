@@ -41,6 +41,23 @@ describe('tarjeta para compartir', () => {
     expect(await screen.findByText('Listo, compartido.')).toBeVisible();
   });
 
+  it('en formato Historia comparte una imagen de 1080×1920', async () => {
+    jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    await mount();
+    expect(screen.getByRole('radio', { name: 'Formato 4:5, publicación' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Formato Historia, 9:16' }));
+    expect(screen.getByRole('radio', { name: 'Formato Historia, 9:16' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir…' }));
+    await waitFor(() =>
+      expect(captureRef).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ format: 'png', width: 1080, height: 1920 }),
+      ),
+    );
+  });
+
   it('si no se puede generar la imagen, comparte el texto', async () => {
     (captureRef as jest.Mock).mockRejectedValueOnce(new Error('sin memoria'));
     const share = jest
