@@ -511,6 +511,38 @@ describe('baja de cuenta', () => {
   });
 });
 
+describe('baja de cuenta inmediata desde la app', () => {
+  it('delete_my_account anonimiza al jugador y borra la cuenta al instante, sin romper los partidos de los demás', async () => {
+    const { p, jueves, J } = await scenario();
+    await record('tomi', matchArgs(jueves, [J[0], J[1]], [J[2], J[3]]));
+
+    await db.as(uid('nico'));
+    await db.rpc('delete_my_account');
+
+    const s = await snapshot('tomi');
+    expect(s.players.find((x) => x.id === p.nico)).toMatchObject({
+      name: 'Ex jugador',
+      isGuest: true,
+    });
+    expect(s.matches).toHaveLength(1);
+    await db.admin();
+    expect(await db.query(`select 1 from auth.users where id = $1`, [uid('nico')])).toEqual([]);
+    expect(await db.query(`select 1 from public.profiles where id = $1`, [uid('nico')])).toEqual(
+      [],
+    );
+  });
+
+  it('solo borra la cuenta de quien la pide y exige sesión', async () => {
+    await scenario();
+    await db.as(uid('nico'));
+    await db.rpc('delete_my_account');
+    await db.admin();
+    expect(await db.query(`select 1 from auth.users where id = $1`, [uid('fran')])).toHaveLength(1);
+    await db.as(null);
+    await fails(() => db.rpc('delete_my_account'), '42501');
+  });
+});
+
 describe('integridad como respaldo de las RPC', () => {
   /** Escribe como superusuario (salteando RPC y RLS) y fuerza el chequeo del cierre de transacción. */
   async function rawMatch(groupId: string, players: string[], sets: number[][], format = 'bo3') {
@@ -711,6 +743,7 @@ describe('hallazgos de la auditoría de seguridad', () => {
       'create_group',
       'decide_join_request',
       'delete_match',
+      'delete_my_account',
       'get_group_invite',
       'is_group_admin',
       'is_group_member',

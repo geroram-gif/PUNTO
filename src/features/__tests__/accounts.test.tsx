@@ -18,6 +18,7 @@ jest.mock('@/lib/backend', () => ({ createBackend: () => mockBackend }));
 
 const APP = './app';
 const CODE = '123456';
+const PASSWORD = 'clave-de-prueba';
 let db: Db;
 let user: string | null = null;
 let sentTo: string[] = [];
@@ -65,7 +66,18 @@ function fakeAuth(): AuthApi {
       }
       set({ userId: id, email: email.toLowerCase() });
     },
+    signInWithPassword: async (email, password) => {
+      // Supabase guarda el hash: acá la contraseña de prueba es fija (PASSWORD).
+      await db.admin();
+      const found = await db.query<{ id: string }>('select id from auth.users where email = $1', [
+        email.toLowerCase(),
+      ]);
+      if (!found[0] || password !== PASSWORD)
+        throw new RemoteError('El mail o la contraseña no son correctos.', 'server');
+      set({ userId: found[0].id, email: email.toLowerCase() });
+    },
     signOut: async () => set(null),
+    signOutLocal: async () => set(null),
     // Atajo de los tests: arrancar con la sesión ya iniciada.
     ...({ signInAs: (s: AuthSession) => set(s) } as object),
   };
@@ -365,7 +377,7 @@ describe('usuario nuevo', () => {
     expect(user).toBeNull();
   }, 90000);
 
-  it('pedir la baja de la cuenta: confirma, queda registrada y la cuenta sigue activa hasta procesarla', async () => {
+  it('eliminar la cuenta: confirma, se borra al instante y la app vuelve al ingreso', async () => {
     const nico = await makeUser(25, 'Nico');
     boot(nico.session);
     await renderRouter(APP, { initialUrl: '/' });
@@ -375,16 +387,58 @@ describe('usuario nuevo', () => {
     await press('Eliminar cuenta');
     await see('¿Eliminar tu cuenta?');
     await see(/Ex jugador/);
-    await press('Sí, pedir la baja');
-    await see('Pedido enviado. Vamos a procesar la baja de tu cuenta.');
+    await press('Sí, eliminar mi cuenta');
+    await see('Cada partido cuenta.');
+    expect(user).toBeNull();
     await db.admin();
-    const [row] = await db.query<{ at: string | null }>(
-      'select deletion_requested_at at from public.profiles where id = $1',
-      [nico.session.userId],
+    expect(await db.query('select 1 from auth.users where id = $1', [nico.session.userId])).toEqual(
+      [],
     );
-    expect(row.at).not.toBeNull();
+    expect(
+      await db.query('select 1 from public.profiles where id = $1', [nico.session.userId]),
+    ).toEqual([]);
+  }, 90000);
+
+  it('si no se pudo eliminar la cuenta, avisa y la deja intacta', async () => {
+    const nico = await makeUser(26, 'Nico');
+    boot(nico.session);
+    await renderRouter(APP, { initialUrl: '/' });
+    await see('Hola, Nico.');
+    await press('Perfil', 'tab');
     await press('Ajustes');
-    await see('Baja solicitada');
+    await press('Eliminar cuenta');
+    failNext = { fn: 'delete_my_account', message: 'boom' };
+    await press('Sí, eliminar mi cuenta');
+    await see('Sí, eliminar mi cuenta');
+    expect(user).toBe(nico.session.userId);
+    await db.admin();
+    expect(
+      await db.query('select 1 from auth.users where id = $1', [nico.session.userId]),
+    ).toHaveLength(1);
+  }, 90000);
+
+  it('la política de privacidad se lee desde el ingreso y desde Ajustes', async () => {
+    boot();
+    await renderRouter(APP, { initialUrl: '/' });
+    await see('Cada partido cuenta.');
+    await press('Política de privacidad');
+    await see('Qué datos guardamos');
+    await see(/Contacto: geronimoramos1@gmail.com/);
+  }, 90000);
+
+  it('entrar con contraseña: la cuenta de prueba entra; una clave equivocada avisa', async () => {
+    await makeUser(27, 'Revision');
+    boot();
+    await renderRouter(APP, { initialUrl: '/' });
+    await see('Cada partido cuenta.');
+    await press('Entrar con contraseña');
+    await type('Tu mail', 'revision@punto.test');
+    await type('Contraseña', 'clave-equivocada');
+    await press('Entrar');
+    await see('El mail o la contraseña no son correctos.');
+    await type('Contraseña', PASSWORD);
+    await press('Entrar');
+    await see('Hola, Revision.');
   }, 90000);
 
   it('quien entra con el mail equivocado puede salir del armado de perfil', async () => {

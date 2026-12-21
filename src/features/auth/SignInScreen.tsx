@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { Button, TextField, Txt, useTopInset, Wordmark } from '@/components/ui';
+import { PrivacySheet } from '@/features/legal/PrivacySheet';
 import { usePunto } from '@/lib/store';
 import { isEmail, normalizeCode } from '@/lib/supabase/auth';
 import { toRemoteError } from '@/lib/supabase/errors';
@@ -22,7 +23,9 @@ export function SignInScreen() {
   const top = useTopInset();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [password, setPassword] = useState('');
+  const [step, setStep] = useState<'email' | 'code' | 'password'>('email');
+  const [showPolicy, setShowPolicy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [resendIn, setResendIn] = useState(0);
@@ -64,6 +67,25 @@ export function SignInScreen() {
     }
   };
 
+  const signInWithPassword = async () => {
+    if (!isEmail(email)) return setError('Escribí un mail válido, por ejemplo vos@mail.com.');
+    if (!password) return setError('Escribí tu contraseña.');
+    setBusy(true);
+    setError('');
+    try {
+      await actions.signInWithPassword(email, password);
+      // Al entrar la sesión cambia y la app sigue sola (perfil o inicio).
+    } catch (e) {
+      setError(toRemoteError(e).message);
+      setBusy(false);
+    }
+  };
+
+  const goTo = (next: 'email' | 'password') => {
+    setStep(next);
+    setError('');
+  };
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -88,7 +110,9 @@ export function SignInScreen() {
           <Txt s={15} lh={1.45} c={colors.text.onDarkSecondary}>
             {step === 'email'
               ? 'Entrá con tu mail y te mandamos un código. Sin contraseñas.'
-              : `Te mandamos un código de 6 dígitos a ${email.trim().toLowerCase()}. Puede tardar un minuto.`}
+              : step === 'password'
+                ? 'Ingreso con contraseña, para cuentas que la tengan.'
+                : `Te mandamos un código de 6 dígitos a ${email.trim().toLowerCase()}. Puede tardar un minuto.`}
           </Txt>
         </View>
 
@@ -118,6 +142,61 @@ export function SignInScreen() {
               disabled={busy}
               onPress={() => void send()}
             />
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <LinkButton label="Entrar con contraseña" onPress={() => goTo('password')} />
+              <LinkButton label="Política de privacidad" onPress={() => setShowPolicy(true)} />
+            </View>
+          </View>
+        ) : step === 'password' ? (
+          <View style={{ gap: 14 }}>
+            <TextField
+              tone="dark"
+              label="Tu mail"
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setError('');
+              }}
+              placeholder="vos@mail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              textContentType="emailAddress"
+              returnKeyType="next"
+            />
+            <TextField
+              tone="dark"
+              label="Contraseña"
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setError('');
+              }}
+              error={error}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+              autoCorrect={false}
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={() => void signInWithPassword()}
+            />
+            <Button
+              label="Entrar"
+              loading={busy}
+              disabled={busy}
+              onPress={() => void signInWithPassword()}
+            />
+            <View style={{ flexDirection: 'row' }}>
+              <LinkButton label="Entrar con código por mail" onPress={() => goTo('email')} />
+            </View>
           </View>
         ) : (
           <View style={{ gap: 14 }}>
@@ -187,6 +266,22 @@ export function SignInScreen() {
           </View>
         )}
       </ScrollView>
+      <PrivacySheet visible={showPolicy} onClose={() => setShowPolicy(false)} />
     </KeyboardAvoidingView>
+  );
+}
+
+function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ minHeight: 44, justifyContent: 'center' }}
+    >
+      <Txt w={600} s={14} c={palette.cream} style={{ textDecorationLine: 'underline' }}>
+        {label}
+      </Txt>
+    </Pressable>
   );
 }

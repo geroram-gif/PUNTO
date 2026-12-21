@@ -1,0 +1,62 @@
+{
+  "title": "Política de privacidad",
+  "updated": "21 de diciembre de 2026",
+  "contactEmail": "geronimoramos1@gmail.com",
+  "intro": "PUNTO. es una app para que grupos de amigos carguen sus partidos de pádel y vean estadísticas, rankings, duplas y cara a cara. Esta política cuenta qué datos usamos, para qué y qué podés hacer con ellos. «Nosotros» es el equipo de PUNTO.",
+  "sections": [
+    {
+      "heading": "Qué datos guardamos",
+      "paragraphs": [
+        "Tu mail, que usamos para que puedas entrar con un código y para nada más.",
+        "Tu perfil: nombre, nombre completo y el color de tu avatar. Sin fotos.",
+        "Lo que cargás en la app: tus grupos, los jugadores de cada grupo (incluidos los invitados que alguien agrega solo con un nombre), los partidos y sus resultados por set. Las estadísticas se calculan a partir de esos partidos."
+      ]
+    },
+    {
+      "heading": "Para qué los usamos",
+      "paragraphs": [
+        "Para que la app funcione: iniciar sesión, mostrar tus grupos y armar rankings, duplas y cara a cara entre quienes juegan juntos.",
+        "No vendemos ni cedemos tus datos, no mostramos publicidad y no te seguimos entre apps ni sitios. La app no incluye herramientas de analítica ni de publicidad de terceros."
+      ]
+    },
+    {
+      "heading": "Quién puede ver qué",
+      "paragraphs": [
+        "Los integrantes de un grupo ven los partidos y las estadísticas de ese grupo, con los nombres de sus jugadores.",
+        "Tu historial global (todos tus partidos juntos) lo ves solo vos. No hay perfiles públicos ni feeds abiertos."
+      ]
+    },
+    {
+      "heading": "Servicios que usamos",
+      "paragraphs": [
+        "Guardamos los datos en Supabase (base de datos y envío del código por mail). Expo se usa para distribuir la app y sus actualizaciones. Apple distribuye la app por el App Store y TestFlight. Estos proveedores tratan los datos solo para prestarnos el servicio."
+      ]
+    },
+    {
+      "heading": "Eliminar tu cuenta",
+      "paragraphs": [
+        "Podés eliminar tu cuenta en cualquier momento desde Perfil, Ajustes, Eliminar cuenta. Se borra al instante, no se puede deshacer y no hace falta escribirnos.",
+        "Se eliminan tu mail y tu perfil. Los partidos que jugaste siguen en el historial de cada grupo para que sus estadísticas no cambien, pero tu nombre pasa a ser «Ex jugador» y deja de estar vinculado a vos."
+      ]
+    },
+    {
+      "heading": "Tus derechos",
+      "paragraphs": [
+        "Podés pedirnos acceso, corrección o eliminación de tus datos escribiendo a nuestro mail de contacto. Si vivís en Argentina, la Ley 25.326 de Protección de Datos Personales te reconoce estos derechos, y la Agencia de Acceso a la Información Pública (AAIP) atiende las denuncias y reclamos."
+      ]
+    },
+    {
+      "heading": "Menores",
+      "paragraphs": [
+        "PUNTO. no está pensada para menores de 13 años y no recopilamos a sabiendas datos de ellos. Si creés que un menor creó una cuenta, escribinos y la eliminamos."
+      ]
+    },
+    {
+      "heading": "Cambios y contacto",
+      "paragraphs": [
+        "Si cambiamos esta política, actualizamos la fecha de arriba y avisamos en la app cuando el cambio sea importante.",
+        "Dudas, pedidos o soporte: escribinos al mail de contacto."
+      ]
+    }
+  ]
+}

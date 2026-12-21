@@ -31,7 +31,7 @@ export interface ProfileInput {
 export interface RemoteApi {
   load(): Promise<Snapshot>;
   saveProfile(p: ProfileInput): Promise<void>;
-  requestAccountDeletion(): Promise<void>;
+  deleteAccount(): Promise<void>;
   createGroup(name: string, color: string): Promise<GroupId>;
   leaveGroup(groupId: GroupId): Promise<void>;
   getInvite(groupId: GroupId): Promise<string>;
@@ -78,8 +78,8 @@ export function createRemoteApi(client: RpcClient): RemoteApi {
         p_avatar_color: p.avatarColor,
       });
     },
-    requestAccountDeletion: async () => {
-      await call('request_account_deletion');
+    deleteAccount: async () => {
+      await call('delete_my_account');
     },
     createGroup: (name, color) => call<string>('create_group', { p_name: name, p_color: color }),
     leaveGroup: async (groupId) => {

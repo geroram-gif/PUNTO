@@ -28,9 +28,10 @@ export interface PuntoActions {
   // Sesión (solo con cuenta)
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  signInWithPassword(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   saveProfile(input: ProfileInput): Promise<void>;
-  requestAccountDeletion(): Promise<void>;
+  deleteAccount(): Promise<void>;
   /** Vuelve a leer todo del servidor (no hace nada en la demo). */
   refresh(): Promise<void>;
   // Grupos
@@ -207,6 +208,8 @@ export function PuntoProvider({
     return {
       sendCode: (email) => needRemote().auth.sendCode(email),
       verifyCode: (email, code) => needRemote().auth.verifyCode(email, code),
+      signInWithPassword: (email, password) =>
+        needRemote().auth.signInWithPassword(email, password),
       signOut: async () => {
         await needRemote().auth.signOut();
       },
@@ -214,9 +217,11 @@ export function PuntoProvider({
         await needRemote().remote.saveProfile(input);
         await load();
       },
-      requestAccountDeletion: async () => {
-        await needRemote().remote.requestAccountDeletion();
-        await reload();
+      deleteAccount: async () => {
+        const { remote: api, auth } = needRemote();
+        await api.deleteAccount();
+        // La cuenta ya no existe en el servidor: se cierra la sesión solo en este teléfono.
+        await auth.signOutLocal();
       },
       refresh: async () => {
         if (remote) await load();
