@@ -17,7 +17,11 @@ export interface AuthApi {
   onChange(cb: (s: AuthSession | null) => void): () => void;
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  /** Ingreso con contraseña: solo para la cuenta de prueba del equipo de revisión de Apple. */
+  signInWithPassword(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Cierra la sesión solo en este teléfono, sin llamar al servidor (útil cuando la cuenta ya no existe). */
+  signOutLocal(): Promise<void>;
 }
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
@@ -70,8 +74,19 @@ export function createAuthApi(client: SupabaseClient): AuthApi {
       });
       if (error) fail(error, 'Ese código no es válido o ya venció. Pedí uno nuevo.');
     },
+    async signInWithPassword(email, password) {
+      const { error } = await client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) fail(error, 'El mail o la contraseña no son correctos.');
+    },
     async signOut() {
       const { error } = await client.auth.signOut();
+      if (error) throw new RemoteError(GENERIC_MESSAGE, 'unknown');
+    },
+    async signOutLocal() {
+      const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw new RemoteError(GENERIC_MESSAGE, 'unknown');
     },
   };

@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { PrivacySheet } from '@/features/legal/PrivacySheet';
 import { IntroModal } from '@/features/onboarding/IntroModal';
 import { usePunto } from '@/lib/store';
 import { toRemoteError } from '@/lib/supabase/errors';
@@ -37,11 +38,28 @@ const rowStyle = {
   borderBottomColor: protoColors.creamRule,
 } as const;
 
+function PolicyRow({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Política de privacidad"
+      onPress={onPress}
+      style={rowStyle}
+    >
+      <Txt w={500} s={15}>
+        Política de privacidad
+      </Txt>
+      <Icon name="chevron" size={18} color={palette.navy} />
+    </Pressable>
+  );
+}
+
 /** Ajustes del perfil. Con cuenta: editar perfil, privacidad, cerrar sesión y pedir la baja. */
 export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, actions, isRemote } = usePunto();
   const [step, setStep] = useState<Step>('menu');
   const [showIntro, setShowIntro] = useState(false);
+  const [showPolicy, setShowPolicy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useAnnounce(error);
@@ -64,7 +82,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
 
   return (
     <>
-      <BottomSheet visible={visible && !showIntro} title={title} onClose={onClose}>
+      <BottomSheet visible={visible && !showIntro && !showPolicy} title={title} onClose={onClose}>
         {!isRemote ? (
           <>
             <View style={card}>
@@ -79,6 +97,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
                 </Txt>
                 <Icon name="chevron" size={18} color={palette.navy} />
               </Pressable>
+              <PolicyRow onPress={() => setShowPolicy(true)} />
               {DEMO_ROWS.map((s) => (
                 <View key={s.label} style={rowStyle}>
                   <Txt w={s.strong ? 700 : 500} s={15}>
@@ -133,6 +152,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
                   Historial global: solo vos
                 </Txt>
               </View>
+              <PolicyRow onPress={() => setShowPolicy(true)} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar sesión"
@@ -144,28 +164,17 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
                 </Txt>
                 <Icon name="chevron" size={18} color={palette.navy} />
               </Pressable>
-              {state.deletionRequested ? (
-                <View accessible style={rowStyle}>
-                  <Txt w={700} s={15}>
-                    Eliminar cuenta
-                  </Txt>
-                  <Txt w={600} s={12} c={palette.slate} align="right" style={{ flexShrink: 1 }}>
-                    Baja solicitada
-                  </Txt>
-                </View>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Eliminar cuenta"
-                  onPress={() => setStep('delete')}
-                  style={rowStyle}
-                >
-                  <Txt w={700} s={15}>
-                    Eliminar cuenta
-                  </Txt>
-                  <Icon name="chevron" size={18} color={palette.navy} />
-                </Pressable>
-              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Eliminar cuenta"
+                onPress={() => setStep('delete')}
+                style={rowStyle}
+              >
+                <Txt w={700} s={15}>
+                  Eliminar cuenta
+                </Txt>
+                <Icon name="chevron" size={18} color={palette.navy} />
+              </Pressable>
             </View>
             <Txt s={13} lh={1.45} c={colors.text.onLightSecondary}>
               Sesión iniciada con {state.email || 'tu mail'}.
@@ -204,9 +213,9 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
         {isRemote && step === 'delete' ? (
           <>
             <Txt s={15} lh={1.45} c={colors.text.onLightSecondary}>
-              Pedimos la baja de tu cuenta y la procesamos nosotros. Tus partidos quedan en el
-              historial de cada grupo, pero tu nombre se reemplaza por «Ex jugador» y no vas a poder
-              recuperar tu perfil. No se puede deshacer.
+              Eliminamos tu cuenta ahora mismo. Tus partidos quedan en el historial de cada grupo,
+              pero tu nombre se reemplaza por «Ex jugador» y no vas a poder recuperar tu perfil. No
+              se puede deshacer.
             </Txt>
             {error ? (
               <Txt accessibilityRole="alert" w={600} s={14}>
@@ -214,19 +223,12 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
               </Txt>
             ) : null}
             <Button
-              label="Sí, pedir la baja"
+              label="Sí, eliminar mi cuenta"
               tone="dark"
               loading={busy}
               disabled={busy}
-              onPress={() =>
-                void run(
-                  () => actions.requestAccountDeletion(),
-                  () => {
-                    setStep('menu');
-                    actions.showToast('Pedido enviado. Vamos a procesar la baja de tu cuenta.');
-                  },
-                )
-              }
+              // Al terminar, la sesión se cierra sola y la app vuelve al ingreso.
+              onPress={() => void run(() => actions.deleteAccount())}
             />
             <Button
               label="Cancelar"
@@ -239,6 +241,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
         ) : null}
       </BottomSheet>
       <IntroModal visible={showIntro} onDone={() => setShowIntro(false)} />
+      <PrivacySheet visible={showPolicy} onClose={() => setShowPolicy(false)} />
     </>
   );
 }
