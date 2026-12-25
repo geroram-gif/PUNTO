@@ -4,7 +4,11 @@ Lo que ya se decidió y no hay que volver a discutir ni deshacer sin querer. Una
 
 ## 2026
 
-- **25/12 · Equipo.** Quien implementa y quien revisa son siempre de proveedores distintos. Ver `docs/EQUIPO.md`.
+- **25/12 · Diseño de la 1.1.** Aprobado: manda `design/propuestas/1.1-turno-fijo/`. La pantalla Resultado conserva los mensajes de la 1.0 y suma solo «Subiste al puesto N».
+- **25/12 · Turno fijo.** Lo configuran solo los admins. «Hoy no jugamos» lo puede tocar cualquiera que recibió el aviso, y también los admins; se puede deshacer. Segundo aviso a las 9. Los avisos nombran a quien sube en el ranking, nunca a quien baja.
+- **25/12 · Criterio de producto.** Lo más difícil es que den ganas de anotar los partidos: toda idea nueva se evalúa primero por eso. La app nació para zanjar quién gana más en el grupo.
+- **25/12 · Alcance de la 1.1.** Avisos al grupo, turno fijo con recordatorio para cargar e invitación que lleve a la App Store. El turno fijo solo sirve para recordar y precargar: no confirma asistencia ni busca reemplazos. Organizar la próxima fecha queda descartado, los grupos ya lo resuelven por su cuenta.
+- **25/12 · Equipo.** Astra piensa y orquesta, Opus implementa y Neon audita. Astra se reserva para pensar porque es la que más gasta. Quien implementa y quien revisa son siempre de proveedores distintos. Ver `docs/EQUIPO.md`.
 - **24/12 · Lanzamiento.** Nombre «PUNTO. Pádel con amigos» porque «PUNTO.» ya estaba tomado. Gratis, solo Argentina, salida automática al aprobarse.
 - **24/12 · Web.** La política y el soporte se publican desde la rama `gh-pages`, generados con `scripts/build-legal-site.mjs`. El texto es el mismo que muestra la app.
 - **21/12 · Baja de cuenta.** Es inmediata y desde la app (`delete_my_account`). Los partidos quedan en el historial de los demás a nombre de «Ex jugador».
