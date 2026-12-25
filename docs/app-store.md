@@ -1,6 +1,6 @@
 # Publicar PUNTO. en el App Store
 
-Lo que hay que cargar en App Store Connect y lo que tiene que estar listo antes de mandar a revisión. La build de TestFlight y el `ascAppId` ya están (ver [`testflight.md`](testflight.md)).
+Lo que está cargado en App Store Connect y sirve de base para las próximas versiones. La 1.0 se envió el 24/12/2026; el estado actual está en [`ESTADO.md`](ESTADO.md) y los pasos para publicar en [`publicar.md`](publicar.md).
 
 ## Lo que la app ya cumple
 
@@ -13,17 +13,18 @@ Lo que hay que cargar en App Store Connect y lo que tiene que estar listo antes 
 
 | Campo | URL |
 |---|---|
-| URL de política de privacidad | `<base pública>/privacidad.html` |
-| URL de soporte | `<base pública>/soporte.html` |
-| URL de marketing (opcional) | `<base pública>/` |
+| URL de política de privacidad | `https://geroram-gif.github.io/PUNTO/privacidad.html` |
+| URL de soporte | `https://geroram-gif.github.io/PUNTO/soporte.html` |
+| URL de marketing (opcional) | `https://geroram-gif.github.io/PUNTO/` |
 
 Publicación: `node scripts/build-legal-site.mjs` y subir `dist-legal/` a un hosting estático (GitHub Pages desde una rama `gh-pages` aparte, así no se publica el resto de `docs/`).
 
 ## Ficha de la app (español, Argentina)
 
-- **Nombre:** PUNTO.
+- **Nombre:** PUNTO. Pádel con amigos («PUNTO.» solo ya estaba tomado)
+- **Idioma:** Español (México), único. **Países:** Argentina. **Precio:** gratis
 - **Subtítulo (máx. 30):** Cada partido cuenta
-- **Categoría principal:** Deportes. Secundaria: Estilo de vida o Social (opcional).
+- **Categoría principal:** Deportes. Sin secundaria.
 - **Palabras clave (máx. 100):** `pádel,padel,partidos,ranking,estadísticas,amigos,duplas,grupo,resultados,cara a cara`
 - **Texto promocional (máx. 170):** La app donde tu grupo de pádel guarda su historia. Cargá los partidos y mirá quién va primero, con quién rendís más y cómo viene el cara a cara.
 - **Descripción:**
@@ -39,7 +40,7 @@ Publicación: `node scripts/build-legal-site.mjs` y subir `dist-legal/` a un hos
   Sin feeds públicos, sin publicidad y sin rankings globales: es para vos y tus amigos. Entrás con el mail y un código, sin contraseñas. Podés eliminar tu cuenta cuando quieras desde Ajustes.
 
 - **Qué hay de nuevo (1.0.0):** Primera versión en el App Store.
-- **Clasificación por edad:** responder el cuestionario sin contenido sensible; esperable 4+. No hay chat ni contenido público.
+- **Clasificación por edad:** 4+. No hay chat ni contenido público.
 
 ## Privacidad de la app (App Store Connect → Privacidad de la app)
 
@@ -50,6 +51,7 @@ Publicación: `node scripts/build-legal-site.mjs` y subir `dist-legal/` a un hos
 | Información de contacto | Dirección de correo | Sí | Funcionalidad de la app |
 | Información de contacto | Nombre | Sí | Funcionalidad de la app |
 | Contenido del usuario | Otro contenido del usuario (partidos y grupos) | Sí | Funcionalidad de la app |
+| Identificadores | ID de usuario | Sí | Funcionalidad de la app |
 
 Sin diagnósticos, sin identificadores de publicidad, sin ubicación, sin contactos, sin fotos.
 
@@ -73,15 +75,16 @@ The app is in Spanish (Argentina). It has no in-app purchases, ads, tracking or 
 
 ## Capturas de pantalla
 
-- iPhone 6.9" (1320 × 2868) es obligatorio; Apple escala para los demás tamaños. Se pueden sacar con un iPhone con pantalla grande o con un simulador.
-- Sugerencia de orden: Inicio, Grupo con ranking, Nuevo partido (cancha), Resultado (póster), Cara a cara, Perfil.
-- Usar la cuenta de prueba con datos para que no se vean pantallas vacías.
+- Se subieron 7 de 1206 × 2622 (iPhone de 6,3"). App Store Connect las usa para todos los tamaños.
+- Sacarlas con la cuenta demo, sin barra de estado y sin datos de personas reales.
 
-## Lista antes de mandar a revisión
+## Para cada versión nueva
 
-- [ ] Migración `delete_my_account` aplicada en el Supabase de producción.
-- [ ] Cuenta de prueba creada (Supabase → Authentication → Add user, con «Auto confirm user») y cargada con un grupo y partidos.
-- [ ] Build `1.0.0` procesada por Apple y probada en un iPhone real (ingreso con código, ingreso con contraseña, cargar un partido, compartir, eliminar una cuenta de prueba).
-- [ ] Páginas públicas publicadas y URLs cargadas en App Store Connect.
-- [ ] Ficha, capturas, privacidad de la app y notas de revisión completas.
-- [ ] Versión de la ficha = `1.0.0` y build seleccionada.
+- [ ] Migraciones aplicadas en producción antes que la app.
+- [ ] Build procesada por Apple y probada en un iPhone real (lista en [`publicar.md`](publicar.md)).
+- [ ] La cuenta demo entra con su contraseña y tiene un grupo con partidos.
+- [ ] «Qué hay de nuevo» y capturas al día si cambió lo que se ve.
+- [ ] Privacidad de la app al día si se guarda un dato nuevo. Si cambia la política, actualizar app y web a la vez.
+- [ ] Versión de la ficha igual a la de `app.json` y build seleccionada.
+
+La contraseña demo y el teléfono de contacto están solo en App Store Connect. No van en este repo.

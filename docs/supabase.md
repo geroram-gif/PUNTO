@@ -6,20 +6,21 @@ Backend de PUNTO: Postgres con RLS + RPC, y Auth por email. Todo el código vive
 
 | | |
 |---|---|
-| Esquema, RLS y RPC | Escritos y **probados** en un Postgres embebido (PGlite) con las migraciones reales: `npm test` |
-| Proyecto en la nube | **No existe todavía.** Hay que crearlo (ver abajo). No se creó ni se tocó ningún proyecto de Supabase |
-| Auth por email | Implementada en la app y probada con un doble de Auth; **falta probarla contra un Supabase real** |
-| App contra Supabase real | Sin probar: los tests usan las mismas migraciones y las mismas RPC, pero no la red ni PostgREST |
+| Proyecto en la nube | `bezvdhotasglcvayibfg`, plan gratuito, **en producción con usuarios reales** |
+| Migraciones | Aplicadas todas las de `supabase/migrations`. `delete_my_account` figura en la nube con otra versión (ver [`ESTADO.md`](ESTADO.md)) |
+| Tests | Mismas migraciones en un Postgres embebido (PGlite): `npm test` |
+| Ingreso | Código por mail para todos; contraseña solo para la cuenta demo de Apple |
 
-## Qué requiere credenciales o acciones externas
+Antes de aplicar una migración en producción hace falta el sí de la persona dueña, y tiene que ser compatible con las versiones de la app ya instaladas.
 
-1. Crear el proyecto (Dashboard de Supabase; región sa-east-1 por cercanía). Es un servicio con costo posible: lo decide el dueño.
-2. Aplicar las migraciones: `supabase link --project-ref <ref>` y `supabase db push` (o pegar los `.sql` de `supabase/migrations/` en orden en el SQL Editor).
-3. Auth → Providers → Email: activar, **desactivar «Confirm email»**, longitud de OTP **6**.
-4. Auth → Email Templates: en «Confirm signup» y «Magic Link» usar el contenido de `supabase/templates/*.html`. **Tienen que incluir `{{ .Token }}`**: sin eso el mail llega con un link y no con el código que pide la app.
-5. Auth → Rate Limits: ajustar los envíos de mail (el SMTP por defecto de Supabase es muy limitado: para producción configurar un SMTP propio).
-6. Copiar `Project URL` y la clave **anon / publishable** a `.env.local` (`EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY`).
-7. Verificar en el panel que las tablas de `public` tengan RLS activado (Advisors → Security).
+## Configuración que vive en el panel
+
+No está en el repo; si se arma otro proyecto hay que repetirla:
+
+1. Auth → Providers → Email activo, «Confirm email» desactivado, OTP de **6** dígitos.
+2. Auth → Email Templates: «Confirm signup» y «Magic Link» con el contenido de `supabase/templates/*.html`. **Tienen que incluir `{{ .Token }}`**: sin eso el mail llega con un link y no con el código que pide la app.
+3. Auth → SMTP y Rate Limits: el servicio de mail por defecto de Supabase solo les escribe a integrantes del equipo y con un tope muy bajo. Para usuarios reales hace falta un SMTP propio.
+4. `Project URL` y clave **anon / publishable** en `.env.local` y en EAS (`EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY`).
 
 **Nunca** poner la `service_role` key en la app, en `EXPO_PUBLIC_*`, ni en el repositorio.
 
@@ -41,13 +42,9 @@ El ganador no se guarda: se deriva de los sets. Las estadísticas tampoco: la ap
 
 ## Baja de cuenta
 
-La app **pide** la baja (`request_account_deletion`). La procesa el equipo, con la service role y fuera de la app:
+Es inmediata: la app llama a `delete_my_account`, que reemplaza el nombre por «Ex jugador» (sus partidos quedan en el historial de los demás), pasa la administración de sus grupos a otro miembro con cuenta y borra la cuenta.
 
-```sql
-select public.process_account_deletion('<uuid del usuario>');
-```
-
-Reemplaza su nombre por «Ex jugador» (sus partidos quedan en el historial de los demás), hereda la administración de sus grupos a otro miembro con cuenta y borra la cuenta. Falta definir el plazo y el proceso operativo.
+`request_account_deletion` y `process_account_deletion` son del flujo anterior: `delete_my_account` las usa por dentro y siguen disponibles para builds viejas. No borrarlas.
 
 ## Límites conocidos
 

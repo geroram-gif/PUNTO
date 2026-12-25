@@ -1,4 +1,6 @@
-# Plan de implementación
+# Plan de implementación del MVP (cerrado)
+
+> Las fases 0 a 4 están terminadas y la app 1.0 se envió al App Store. Queda como historia. El presente está en [`ESTADO.md`](ESTADO.md).
 
 Cada fase termina en un PR revisable. No avanzar a la siguiente sin aprobar la anterior.
 

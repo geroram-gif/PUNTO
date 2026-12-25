@@ -2,13 +2,13 @@
 
 **Cada partido cuenta.** App social de pádel amateur para iPhone: tu grupo carga los partidos y PUNTO arma el historial, los rankings, las duplas y los cara a cara.
 
-- Prototipo navegable: https://claude.ai/artifact/835hXvMMJhTmtwzko2dW26
-- Diseño y handoff: [`design/`](design/HANDOFF.md)
-- Producto y alcance: [`docs/brief-maestro.md`](docs/brief-maestro.md) · [`docs/sprint-02.md`](docs/sprint-02.md)
-- Plan de implementación: [`docs/PLAN.md`](docs/PLAN.md)
-- Instrucciones para Claude Code: [`CLAUDE.md`](CLAUDE.md)
+- **Cómo está hoy:** [`docs/ESTADO.md`](docs/ESTADO.md) · decisiones: [`docs/DECISIONES.md`](docs/DECISIONES.md)
+- Reglas para agentes: [`CLAUDE.md`](CLAUDE.md) · reparto: [`docs/EQUIPO.md`](docs/EQUIPO.md)
+- Diseño vigente: [`design/rediseno/ESPEC.md`](design/rediseno/ESPEC.md) · reglas y permisos: [`design/HANDOFF.md`](design/HANDOFF.md)
+- Publicar: [`docs/publicar.md`](docs/publicar.md) · ficha: [`docs/app-store.md`](docs/app-store.md) · base: [`docs/supabase.md`](docs/supabase.md)
+- Historia del MVP: [`docs/brief-maestro.md`](docs/brief-maestro.md) · [`docs/sprint-02.md`](docs/sprint-02.md) · [`docs/PLAN.md`](docs/PLAN.md) · [prototipo original](https://claude.ai/artifact/835hXvMMJhTmtwzko2dW26)
 
-Stack: React Native · Expo SDK 58 · TypeScript estricto · Expo Router · Supabase (Fase 3).
+Stack: React Native · Expo SDK 58 · TypeScript estricto · Expo Router · Supabase.
 
 ## Cómo arrancar
 
@@ -85,7 +85,7 @@ supabase/
   tests/                    Tests de la base de datos (Postgres embebido)
   templates/                Mails con el código de ingreso
   theme/                    Tokens de design/tokens.json + tonos del prototipo que no están ahí
-design/                     Handoff original de diseño. Referencia: no se modifica.
+design/                     Diseño: rediseno/ es el vigente; prototype/ y logic/ son el original y no se modifican.
 ```
 
 La UI no calcula: cada pantalla arma su view-model con `src/features/<pantalla>/vm.ts`, que solo usa el motor. Todas las cifras se recalculan a partir de `state.matches`.
