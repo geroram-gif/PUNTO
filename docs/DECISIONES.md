@@ -4,6 +4,8 @@ Lo que ya se decidió y no hay que volver a discutir ni deshacer sin querer. Una
 
 ## 2026
 
+- **25/12 · Criterio de producto.** Lo más difícil es que den ganas de anotar los partidos: toda idea nueva se evalúa primero por eso. La app nació para zanjar quién gana más en el grupo.
+- **25/12 · Alcance de la 1.1.** Avisos al grupo, turno fijo con recordatorio para cargar e invitación que lleve a la App Store. El turno fijo solo sirve para recordar y precargar: no confirma asistencia ni busca reemplazos. Organizar la próxima fecha queda descartado, los grupos ya lo resuelven por su cuenta.
 - **25/12 · Equipo.** Quien implementa y quien revisa son siempre de proveedores distintos. Ver `docs/EQUIPO.md`.
 - **24/12 · Lanzamiento.** Nombre «PUNTO. Pádel con amigos» porque «PUNTO.» ya estaba tomado. Gratis, solo Argentina, salida automática al aprobarse.
 - **24/12 · Web.** La política y el soporte se publican desde la rama `gh-pages`, generados con `scripts/build-legal-site.mjs`. El texto es el mismo que muestra la app.
