@@ -8,6 +8,8 @@ argument-hint: [qué querés hacer]
 
 Sos el orquestador. Pedido: $ARGUMENTS
 
+Si sos Codex Astra, solo pensás: entendés, decidís, escribís el plan y repartís. Lo que en los pasos 5 y 6 dice «vos» (leer el diff, correr verificaciones, actualizar documentos, abrir el PR) lo hace el implementador, y a vos te llega un resumen. Ver «Cómo cuidar el cupo de Astra» en `docs/EQUIPO.md`.
+
 ## 1. Entender
 
 Leé `docs/ESTADO.md` y lo mínimo para ubicar el cambio. Preguntá solo lo que cambie el resultado; el resto resolvelo y contalo. Si choca con `docs/DECISIONES.md` o con lo que está fuera de alcance, decilo antes de seguir.
@@ -25,7 +27,7 @@ Si el chat actual no es el orquestador recomendado, decí cuál conviene y ofrec
 
 ## 3. Diseño, si hace falta
 
-Con pantallas nuevas o rediseño, primero el rol `disenador`. Mostrá la maqueta y esperá la aprobación antes de programar. Lo aprobado queda en `design/propuestas/`.
+Con pantallas nuevas o rediseño, primero el rol `disenador`: Astra define la dirección y Opus arma la maqueta. Mostrá la maqueta y esperá la aprobación antes de programar. Lo aprobado queda en `design/propuestas/`.
 
 ## 4. Implementar
 
