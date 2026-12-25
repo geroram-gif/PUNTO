@@ -37,7 +37,7 @@ Nada.
 
 ## Lo que sigue
 
-**Versión 1.1**, con alcance aprobado el 25/12 y sin empezar. Arranca cuando Apple apruebe la 1.0, por el diseño de los avisos (qué dicen, cuándo llegan, cómo se silencian):
+**Versión 1.1**, con alcance aprobado el 25/12. El diseño está aprobado, en `design/propuestas/1.1-turno-fijo/` (maqueta y especificación). Se programa cuando Apple apruebe la 1.0. Necesita una build nueva (notificaciones) y cambios en la base:
 
 1. Aviso a todo el grupo cuando se carga un partido, también a quienes no jugaron, con el resultado y el cambio de puesto si lo hubo.
 2. Turno fijo: el grupo guarda día y horario, con o sin los cuatro jugadores fijos. A los 10 minutos de terminar llega «¿Quién ganó? El que ganó, carga» (a los cuatro, o a todo el grupo si no hay fijos) y abre la carga con lo que ya se sabe. Si nadie carga, un solo recordatorio más a la mañana siguiente. «Hoy no jugamos» lo apaga por esa vez. El primer partido cargado cierra el turno; «Cargar otro» es opcional.
