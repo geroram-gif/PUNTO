@@ -44,7 +44,7 @@ El ganador no se guarda: se deriva de los sets. Las estadísticas tampoco: la ap
 
 Es inmediata: la app llama a `delete_my_account`, que reemplaza el nombre por «Ex jugador» (sus partidos quedan en el historial de los demás), pasa la administración de sus grupos a otro miembro con cuenta y borra la cuenta.
 
-`request_account_deletion` y `process_account_deletion` son del flujo anterior: `delete_my_account` las usa por dentro y siguen disponibles para builds viejas. No borrarlas.
+No borrar las dos funciones del flujo anterior, porque `delete_my_account` las usa por dentro: `request_account_deletion`, que también llaman las builds viejas, y `process_account_deletion`, que solo puede ejecutar `service_role`. Los pedidos hechos desde una build vieja hay que procesarlos a mano.
 
 ## Límites conocidos
 

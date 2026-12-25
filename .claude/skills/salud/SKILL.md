@@ -24,22 +24,26 @@ Solo lectura. Proyecto de Supabase: `bezvdhotasglcvayibfg`. Lo que no puedas mir
      (select pg_size_pretty(pg_database_size(current_database()))) as tamano;
    ```
    `nunca_entraron` mayor que cero sugiere que los códigos no están llegando.
-3. **Errores de las últimas 24 horas** en los registros. Agrupá por fuente y cantidad:
-   - ingreso (`auth_logs`): buscá `over_email_send_rate_limit`, `email_address_not_authorized` y errores 5xx;
-   - API (`edge_logs`): respuestas 4xx y 5xx;
-   - base (`postgres_logs`): `ERROR` y `FATAL`.
-
-   Con la herramienta de registros de Supabase (ClickHouse):
+3. **Errores de las últimas 24 horas** en los registros de Supabase (ClickHouse). La consulta devuelve categorías y cantidades, nunca el texto: los mensajes pueden traer mails o direcciones IP.
    ```sql
-   select source, substring(event_message, 1, 90) as mensaje, count(*) as n
+   select source,
+     multiIf(
+       source = 'postgres_logs', log_attributes['parsed.error_severity'],
+       source = 'edge_logs', concat('http ', log_attributes['response.status_code'],
+         if(event_message like '%/admin/v1/%', ' panel', ' app')),
+       event_message like '%over_email_send_rate_limit%', 'tope de mails',
+       event_message like '%not_authorized%', 'mail no autorizado',
+       'error 5xx de ingreso') as categoria,
+     count(*) as n, max(timestamp) as ultimo
    from logs
-   where (source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL'))
-      or (source = 'auth_logs' and (event_message like '%rate_limit%'
-          or event_message like '%not_authorized%' or event_message like '%"status":5%'))
-      or (source = 'edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 400)
-   group by source, mensaje order by n desc limit 15
+   where timestamp > now() - interval 24 hour and (
+     (source = 'postgres_logs' and log_attributes['parsed.error_severity'] in ('ERROR', 'FATAL'))
+     or (source = 'auth_logs' and (event_message like '%over_email_send_rate_limit%'
+       or event_message like '%not_authorized%' or event_message like '%"status":5%'))
+     or (source = 'edge_logs' and toInt32OrZero(log_attributes['response.status_code']) >= 400))
+   group by source, categoria order by n desc limit 15
    ```
-   Un 404 en `/admin/v1/` es del panel de Supabase, no de la app.
+   «tope de mails» o «mail no autorizado» es grave: hay gente que no puede entrar. «panel» es ruido de Supabase, no de la app. Para una falla de otro día, cambiá el intervalo en la consulta y en la herramienta.
 4. **Avisos de seguridad y rendimiento** de Supabase, contra la lista de abajo.
 5. **CI:** último resultado en `main` (`gh run list --branch main --limit 3`).
 6. **Publicación:** la app en el App Store de Argentina (`https://itunes.apple.com/lookup?id=6845644078&country=ar`; `resultCount` 0 es que todavía no está), y el último envío en `eas update:list --branch production --limit 1 --non-interactive`.

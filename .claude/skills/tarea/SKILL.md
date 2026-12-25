@@ -37,7 +37,7 @@ Con pantallas nuevas o rediseño, primero el rol `disenador`. Mostrá la maqueta
 ## 5. Revisar
 
 - Leé vos el diff primero. No reenvíes algo que a simple vista está incompleto.
-- Delegá en el revisor, siempre de otro proveedor. Pasale el pedido original, la rama y `Leé y seguí .claude/agents/revisor.md`.
+- Delegá en el revisor, siempre de un proveedor distinto al que implementó de verdad (si implementaste vos, distinto al tuyo). Pasale el pedido original, la rama y `Leé y seguí .claude/agents/revisor.md`.
 - Lo que **bloquea** o es **importante** se corrige y se vuelve a revisar solo eso. Máximo dos vueltas; si sigue mal, contale a la persona qué pasa y proponé otro camino.
 
 ## 6. Entregar

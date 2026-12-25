@@ -28,7 +28,7 @@ Publicar no es un rol: es la skill `publicar`, con un sí de la persona en cada 
 
 ### Reglas para elegir
 
-1. **Quien revisa es de otro proveedor que quien implementa.** Un modelo pasa por alto sus propios errores. Es la única regla sin excepciones cuando hay código.
+1. **Quien revisa es de otro proveedor que quien implementa.** Un modelo pasa por alto sus propios errores. Es la única regla sin excepciones cuando hay código. Vale el proveedor que implementó de verdad: si «el mismo chat» es de Codex, revisa Claude Opus 5.6; si es de Claude o de Gemini, revisa Codex Astra.
 2. **El equipo más chico que alcance.** Un arreglo de una línea no necesita tres agentes.
 3. **Un implementador por vez** sobre los mismos archivos. En paralelo solo si no se pisan, cada uno en su worktree.
 4. **Si una suscripción no tiene cupo**, avisar y proponer reemplazo. No cambiar de modelo en silencio.

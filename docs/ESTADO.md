@@ -2,7 +2,7 @@
 
 Foto del presente para arrancar cualquier chat. Se reemplaza, no se acumula. Actualizado: **25/12/2026**.
 
-## En producción
+## Publicado y enviado
 
 | | |
 |---|---|
