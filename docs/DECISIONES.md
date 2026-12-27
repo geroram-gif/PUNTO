@@ -4,6 +4,7 @@ Lo que ya se decidió y no hay que volver a discutir ni deshacer sin querer. Una
 
 ## 2026
 
+- **27/12 · Identidad en la 1.1.** Se suman foto de perfil opcional, lado de juego, 2–3 etiquetas elegibles de jerga argentina de pádel (lista curada, sin texto libre), ficha visible dentro del grupo, compartir ranking y partidos viejos, y «Revancha» en un toque. La ficha en el grupo muestra solo los números de ese grupo: el perfil global y los otros grupos siguen siendo privados.
 - **25/12 · Diseño de la 1.1.** Aprobado: manda `design/propuestas/1.1-turno-fijo/`. La pantalla Resultado conserva los mensajes de la 1.0 y suma solo «Subiste al puesto N».
 - **25/12 · Turno fijo.** Lo configuran solo los admins. «Hoy no jugamos» lo puede tocar cualquiera que recibió el aviso, y también los admins; se puede deshacer. Segundo aviso a las 9. Los avisos nombran a quien sube en el ranking, nunca a quien baja.
 - **25/12 · Criterio de producto.** Lo más difícil es que den ganas de anotar los partidos: toda idea nueva se evalúa primero por eso. La app nació para zanjar quién gana más en el grupo.

@@ -33,12 +33,18 @@ Nada.
 
 ## Lo que sigue
 
-**Versión 1.1**, con alcance y diseño aprobados el 25/12 en `design/propuestas/1.1-turno-fijo/` (maqueta y especificación). **Lista para programar** (la 1.0 ya está publicada). Necesita una build nueva (notificaciones) y cambios en la base:
+**Versión 1.1**, lista para arrancar (la 1.0 ya está publicada). Necesita una build nueva (notificaciones y foto de perfil) y cambios en la base:
 
-1. Aviso a todo el grupo cuando se carga un partido, también a quienes no jugaron, con el resultado y el cambio de puesto si lo hubo.
-2. Turno fijo: el grupo guarda día y horario, con o sin los cuatro jugadores fijos. A los 10 minutos de terminar llega «¿Quién ganó? El que ganó, carga» (a los cuatro, o a todo el grupo si no hay fijos) y abre la carga con lo que ya se sabe. Si nadie carga, un solo recordatorio más a la mañana siguiente. «Hoy no jugamos» lo apaga por esa vez. El primer partido cargado cierra el turno; «Cargar otro» es opcional.
-3. Invitación que lleve a la App Store a quien no tiene la app (hoy el link `punto://` solo abre si ya está instalada).
+- **Bloque A — diseño aprobado** (`design/propuestas/1.1-turno-fijo/`):
+  1. Aviso a todo el grupo cuando se carga un partido, también a quienes no jugaron, con resultado y cambio de puesto si lo hubo.
+  2. Turno fijo: día y horario, con o sin los 4 fijos. A los 10 min llega «¿Quién ganó? El que ganó, carga» y precarga el partido. Un solo recordatorio a la mañana siguiente; «Hoy no jugamos» lo apaga por esa vez. El primer partido cierra el turno; «Cargar otro» es opcional.
+  3. Invitación que lleve a la App Store a quien no tiene la app (hoy `punto://` solo abre si ya está instalada).
+- **Bloque B — alcance aprobado el 27/12, falta maqueta corta antes de programar:**
+  4. **Perfil con identidad y ficha en el grupo:** foto de perfil opcional, lado de juego (Drive / Revés / Los dos) y 2–3 etiquetas elegibles de jerga argentina de pádel. En el grupo se puede abrir la ficha de cada jugador con su identidad y sus números **solo de ese grupo** (el perfil global y los demás grupos siguen siendo privados).
+  5. **Compartir más:** póster del ranking del grupo y botón «Compartir» en el detalle de cualquier partido ya jugado.
+  6. **«Revancha» en un toque:** repetir los mismos 4 jugadores del último partido o desde el detalle.
+  7. **Prolijidad en la misma entrega:** arreglar nombre cortado con «Invitado» y alinear edad 4+ / 13+ en ficha y política (sumar mención a foto de perfil).
 
 Cuatro viernes después de publicarla, medir si el partido se carga la misma noche y cuántos del grupo abren la app.
 
-Para más adelante, sin decidir: ranking por temporada, Android, vincular invitados con su cuenta.
+Para más adelante, sin decidir: ranking por temporada, Android, vincular invitados con su cuenta, mejoras grandes de UI.
